@@ -31,6 +31,8 @@ function sons(dossier) {
 const assets = {
   son: sons('sounds/effects'), mus: sons('sounds/music'), ico: simples('graphics/icons'),
   spr: modeles('graphics/buildings-and-props'), uni: modeles('animations/units'), ter: simples('graphics/terrain'),
+  acc: simples('graphics/home'),
+  wasm: b64(p('engine/engine.wasm')),
 };
 let js = JSON.parse(lire('order.json')).map(lire).join('');
 if (process.env.GITHUB_REPOSITORY) js = js.replace("const DEPOT='';", `const DEPOT=${JSON.stringify(process.env.GAME_REPO || process.env.GITHUB_REPOSITORY)};`);

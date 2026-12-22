@@ -21,7 +21,7 @@ function mourir(c){c.vif=false;if(c.b&&c.type!=='champ'&&(c.prog>=1||c.prog>.3))
  if(c.u){jouer(U[c.type].engin?'ecroule':U[c.type].monte?'mortc':'mort',c,.8,'mort');if(c.eq)S.stat.vaincus++;else S.stat.perdus++}
  if(c.type==='foyer'&&!S.fin){S.fin=c.eq?'victoire':'defaite';const P=S;setTimeout(()=>{if(S===P)ecranFin()},1200)}}
 function eclats(x,y,c,n){for(let i=0;i<n;i++)S.part.push({x,y,z:10,vx:(Math.random()-.5)*2,vy:(Math.random()-.5)*2,vz:40+Math.random()*50,t:.7,c})}
-function ennemiPres(u,r,f){let m=null,md=r;const cc=!U[u.type]||U[u.type].po<2;for(const e of S.ents){if(!e.vif||e.eq===u.eq||(f?!f(e):e.type==='mur'||e.type==='porte'))continue;const d=dist(u.x,u.y,rect(e))+(e.b&&!f?2.5:0)+(cc&&e.nas>3&&u.cible!==e?(e.nas-3)*.6:0);if(d<md&&(d<1.3||!cc||!e.u||relie(u.x,u.y,e.x,e.y))){md=d;m=e}}return m}
+function ennemiPres(u,r,f){let m=null,md=r;const cc=!U[u.type]||U[u.type].po<2;if(RS&&!f){const e=ennemiRS(u,r,cc);if(e!==undefined)return e}for(const e of S.ents){if(!e.vif||e.eq===u.eq||(f?!f(e):e.type==='mur'||e.type==='porte'))continue;const d=dist(u.x,u.y,rect(e))+(e.b&&!f?2.5:0)+(cc&&e.nas>3&&u.cible!==e?(e.nas-3)*.6:0);if(d<md&&(d<1.3||!cc||!e.u||relie(u.x,u.y,e.x,e.y))){md=d;m=e}}return m}
 const estBat=e=>e.b,vraiBat=e=>e.b&&e.type!=='mur',horsMin=(u,d)=>e=>e.u&&dist(u.x,u.y,rect(e))>d.min;
 /* automatic target based on the weapon */
 function repere(u,d,po,tenir){

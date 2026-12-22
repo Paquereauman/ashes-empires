@@ -9,12 +9,12 @@ const AGES=['Medieval Age','Renaissance','Age of Revolutions','Industrial Age'],
 /* cl = class, am = armor [melee, piercing], bon = bonus damage against a class, pe = piercing attack */
 const U={
  batisseur:{nom:'Villager',c:{nour:50},pv:40,v:2.9,dg:3,cad:0.95,po:.8,t:9,cl:'vill',am:[0,0],bon:{bat:3},d:'gathers, builds, repairs'},
- fantassin:{nom:'Swordsman',c:{nour:55,or:20},pv:65,v:2.85,dg:9,cad:0.95,po:.8,t:9,cl:'inf',am:[1,1],bon:{bat:6,pique:4},arme:1,d:'sturdy; demolishes buildings, beats pikemen'},
- piquier:{nom:'Pikeman',c:{nour:35,bois:25},pv:65,v:2.8,dg:4,cad:1.25,po:1.15,t:9,cl:'pique',am:[0,0],bon:{cav:24,bat:1},arme:1,d:'crushes cavalry, weak against the rest'},
- archer:{nom:'Archer',c:{bois:25,or:45},pv:35,v:2.9,dg:6,cad:1.2,po:5,t:12,cl:'arc',am:[0,0],bon:{pique:3},pe:1,arme:1,d:'harasses from afar; its arrows can be dodged'},
- frondeur:{nom:'Slinger',c:{nour:25,bois:35},pv:40,v:2.95,dg:3,cad:1.2,po:5,t:10,cl:'arc',am:[0,3],bon:{arc:6,pique:2},pe:1,arme:1,d:'the archer hunter'},
- buffle:{nom:'Light Cavalry',c:{nour:80},pv:90,v:4.9,dg:8,cad:1,po:1,t:13,dur:0.62,cl:'cav',am:[0,2],bon:{vill:3,siege:6,arc:2,moine:6,bat:-4},arme:1,monte:1,d:'fast: archers, siege engines and isolated villagers'},
- chevalier:{nom:'Armored Knight',c:{nour:60,or:75},pv:130,v:4.4,dg:13,cad:0.95,po:1.05,t:16,dur:0.75,age:1,cl:'cav',am:[2,2],bon:{bat:-6},arme:1,monte:1,d:'dominates infantry and archers, fears pikes'},
+ fantassin:{nom:'Swordsman',c:{nour:55,or:20},pv:65,v:2.85,dg:8,cad:0.95,po:.8,t:9,cl:'inf',am:[1,1],bon:{bat:6,pique:4},arme:1,d:'sturdy; demolishes buildings, beats pikemen'},
+ piquier:{nom:'Pikeman',c:{nour:35,bois:25},pv:62,v:2.8,dg:4,cad:1.25,po:1.15,t:9,cl:'pique',am:[0,0],bon:{cav:24,bat:1},arme:1,d:'crushes cavalry, weak against the rest'},
+ archer:{nom:'Archer',c:{bois:25,or:45},pv:42,v:2.9,dg:6,cad:1,po:5.5,t:12,cl:'arc',am:[0,0],bon:{pique:2,inf:2},pe:1,arme:1,d:'harasses from afar; its arrows can be dodged'},
+ frondeur:{nom:'Slinger',c:{nour:25,bois:35},pv:40,v:2.95,dg:3,cad:1.2,po:5,t:10,cl:'arc',am:[0,3],bon:{arc:4,pique:2},pe:1,arme:1,d:'the archer hunter'},
+ buffle:{nom:'Light Cavalry',c:{nour:80},pv:85,v:4.9,dg:8,cad:1,po:1,t:13,dur:0.62,cl:'cav',am:[0,2],bon:{vill:3,siege:6,arc:2,moine:6,bat:-4},arme:1,monte:1,d:'fast: archers, siege engines and isolated villagers'},
+ chevalier:{nom:'Armored Knight',c:{nour:60,or:75},pv:138,v:4.4,dg:14,cad:0.95,po:1.05,t:16,dur:0.75,age:1,cl:'cav',am:[2,2],bon:{bat:-6},arme:1,monte:1,d:'dominates infantry and archers, fears pikes'},
  belier:{nom:'Battering Ram',c:{bois:160,or:75},pv:200,v:1.75,dg:4,cad:2.2,po:.9,t:20,dur:1.1,age:1,cl:'siege',am:[-3,180],bon:{bat:110},arme:1,engin:1,d:'rips buildings open, immune to arrows'},
  trebuchet:{nom:'Trebuchet',c:{bois:200,or:200},pv:140,v:1.6,dg:60,cad:4,po:16,min:4,t:27,dur:1.7,age:2,cl:'siege',am:[1,140],bon:{bat:140},arme:1,engin:1,d:'razes castles from beyond their arrows\' reach; deploys in 1.7 s'},
  onagre:{nom:'Onager',c:{bois:160,or:135},pv:120,v:1.9,dg:42,cad:3.3,po:8.5,min:2.2,t:23,dur:1.3,ev:.15,age:1,cl:'siege',am:[0,120],bon:{bat:20,siege:15},arme:1,engin:1,d:'its volley of stones crushes tight groups; slow to reload, dodged by spreading out'},
@@ -127,7 +127,7 @@ const passe=b=>!b.vif||(EQP===b.eq?!b.clos:b.o>.9),seuil=(b,x,y)=>b.type==='port
 const passable=(x,y)=>{if(!dans(x,y))return false;const i=I(x,y),b=S.bloc[i],t=S.T[i];if(b&&!b.champ&&!(seuil(b,x,y)&&passe(b)))return false;return!(t===3||t===1||t===2&&S.crue)||!!S.pont[i]&&passe(S.pont[i])};
 const battant=(x,y)=>{const i=I(x,y),b=S.bloc[i];return b&&b.type==='porte'?b:S.T[i]&&S.pont[i]&&(S.T[i]===1||S.crue)?S.pont[i]:null},ouvert=(x,y)=>{const b=battant(x,y);return!b||!b.vif||b.o>.9};
 /* connected zones, to tell right away whether a Wall blocks the way */
-const ZO=[{},{}];function relie(x,y,a,b){const z=ZO[EQP];if(z.s!==S||S.t>=z.t+1||S.t<z.t){z.s=S;z.t=S.t;const l=z.l||(z.l=new Uint16Array(N*N)),f=z.f||(z.f=new Int32Array(N*N));l.fill(0);let n=0;for(let i=0;i<N*N;i++)if(!l[i]&&passable(i%N,i/N|0)){n++;let k=0,m=0;f[m++]=i;l[i]=n;while(k<m){const j=f[k++],X=j%N,Y=j/N|0;for(const[p,q]of VOIS){const c=X+p,d=Y+q;if(dans(c,d)&&!l[I(c,d)]&&passable(c,d)){l[I(c,d)]=n;f[m++]=I(c,d)}}}}}
+const ZO=[{},{}];function relie(x,y,a,b){const z=ZO[EQP];if(z.s!==S||S.t>=z.t+1||S.t<z.t){z.s=S;z.t=S.t;if(RS){grille();RS.x.mark_zones(EQP);z.l=RS.zone[EQP]}else{const l=z.l||(z.l=new Uint16Array(N*N)),f=z.f||(z.f=new Int32Array(N*N));l.fill(0);let n=0;for(let i=0;i<N*N;i++)if(!l[i]&&passable(i%N,i/N|0)){n++;let k=0,m=0;f[m++]=i;l[i]=n;while(k<m){const j=f[k++],X=j%N,Y=j/N|0;for(const[p,q]of VOIS){const c=X+p,d=Y+q;if(dans(c,d)&&!l[I(c,d)]&&passable(c,d)){l[I(c,d)]=n;f[m++]=I(c,d)}}}}}}
  const p=z.l[I(borne(x|0,0,N-1),borne(y|0,0,N-1))],q=z.l[I(borne(a|0,0,N-1),borne(b|0,0,N-1))];return!p||p===q}
 const VOIS=[[1,0],[-1,0],[0,1],[0,-1]];
 /* a Gate finished at the water's edge gets a deck */

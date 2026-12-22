@@ -72,7 +72,7 @@ function nouvelle(diff,test){MORTS=[];
 function ent(o){o.id=S.id++;o.vif=true;S.ents.push(o);return o}
 const SEXE=[0,0];function unite(eq,type,x,y){const m=pvMax(eq,type);return ent({u:1,h:type==='batisseur'?SEXE[eq]++&1:0,eq,type,x,y,pv:m,max:m,ordre:{k:'rien'},ch:null,cad:0,scan:rnd(),anim:rnd()*9,sens:1,porte:null,rep:0,frappe:0})}
 const emp=(t,or)=>{const d=B[t];return d.lg?or?[1,d.lg]:[d.lg,1]:[d.s,d.s]};
-function batir(eq,type,x,y,fini,or=0){const d=B[type],m=pvMax(eq,type),[ex,ey]=emp(type,or),b=ent({b:1,eq,type,x,y,s:d.s,ex,ey,or,o:0,pv:fini?m:m*.1,max:m,prog:fini?1:0,file:[],ral:null,cad:0,vuJ:eq===0});
+function batir(eq,type,x,y,fini,or=0){const d=B[type],m=pvMax(eq,type),[ex,ey]=emp(type,or),b=ent({b:1,eq,type,x,y,s:d.s,ex,ey,or,o:0,pv:fini?m:m*(type==='mur'||type==='porte'?.25:.1),max:m,prog:fini?1:0,file:[],ral:null,cad:0,vuJ:eq===0});
  for(let j=0;j<ey;j++)for(let i=0;i<ex;i++)S.bloc[I(x+i,y+j)]=b;if(fini&&type==='porte')ponter(b);return b}
 const monMur=(b,t)=>b&&t==='porte'&&b.type==='mur'&&!b.eq;
 const libre=(type,x,y,or)=>{const[w,h]=emp(type,or);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!dans(x+i,y+j)||S.bloc[I(x+i,y+j)]&&!monMur(S.bloc[I(x+i,y+j)],type)||S.T[I(x+i,y+j)]||type!=='mur'&&!plate(x+i,y+j))return false;return true};

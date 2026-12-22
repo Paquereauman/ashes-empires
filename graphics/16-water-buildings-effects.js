@@ -139,7 +139,7 @@ function oiseaux(b,f,top,w){const o=PIG[b.type];if(!o||!b.id||cam.z<.45)return;c
   /* flaps in bursts, glides in between, brakes when landing */
   const pl_=e>.95&&(S.t*.45+i*.37)%1>.6,k=pl_?1:((S.t*(e<.95?34:25)+i*3)|0)%8;VOLS.push([X,Y,k,pl,u.s,.62+.1*e*(1+Math.sin(u.a)*.6)])})}
 /* chimneys and openings, as fractions of the building's image, for each people */
-const CHEM={forge:[[.48,.28],[.48,.015]],case_:[[.62,.05],[.45,.1]],foyer:[[.4,.05],[.62,.22]]},
+const CHEM={forge:[[.48,.28],[.48,.015]],case_:[[.75,.08],[.45,.1]],foyer:[[.39,.46],[.62,.22]]},
  FEN=[[[.15,.24],[.3,.28],[.56,.3],[.72,.27],[.86,.24]],[[.17,.28],[.33,.3],[.62,.3],[.8,.26],[.17,.52],[.33,.55],[.62,.54],[.8,.51]]];
 /* share of Villagers at work: the city smokes and stirs all the more */
 const ACTI={t:0,v:[0,0]};function activite(eq){if(ACTI.s!==S||S.t>ACTI.t+1){ACTI.s=S;ACTI.t=S.t;const n=[0,0];for(const u of S.ents)if(u.u&&u.type==='batisseur'&&u.trav)n[u.eq]++;ACTI.v=n.map(x=>Math.min(1,x/14))}return ACTI.v[eq]}

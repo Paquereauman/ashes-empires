@@ -38,3 +38,7 @@ Online multiplayer does not exist yet: it needs a server. Profiles and friends a
 Models, animations, textures, icons, sounds and music: © [Wildfire Games](http://www.wildfiregames.com/) (0 A.D.), [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/), converted and recoloured for this game. These derived files stay under the same licence.
 
 No licence has been chosen for the code yet.
+
+## Movement engine
+
+Pathfinding, sight and the fog of war run in a small Rust engine (`engine/`), compiled to WebAssembly and shipped as `engine/engine.wasm`. You only need Rust if you change it. If a browser cannot load the engine, the game uses the same code in JavaScript (`movement/`).

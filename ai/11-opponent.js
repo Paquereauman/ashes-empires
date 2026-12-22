@@ -6,7 +6,7 @@ function penser(){const m=S.ents.filter(e=>e.eq===1&&e.vif),f=m.find(e=>e.type==
  /* age advance: saving starts as soon as the economy and defense keep up */
  const suiv=age===0?'bronze':age===1?'fer':age===2&&ou.length>=12?'indus':null,vise=suiv&&!S.tec[1][suiv]&&ou.length>=[8,9,10][D]&&S.t>[260,170,120][D]*(age+1)&&ar.length>=3+age*5;
  if(vise&&!f.file.length)rechercher(f,suiv);
- const garde=vise&&!S.tec[1][suiv]?TECH[suiv].c:{},reste=(c,k=1)=>Object.keys(c).every(q=>r[q]-(garde[q]||0)*k>=c[q]);
+ const garde={...(vise&&!S.tec[1][suiv]?TECH[suiv].c:{})},reste=(c,k=1)=>Object.keys(c).every(q=>r[q]-(garde[q]||0)*k>=c[q]);
  const cpt={nour:0,bois:0,or:0,pier:0};if(ou.length>=9){const b=S.betes.find(b=>b.vif&&b.type==='sanglier'&&Math.hypot(b.x-f.x-2,b.y-f.y-2)<20);if(b&&!ou.some(u=>u.ordre.k==='chasse'&&u.ordre.c===b)&&relie(f.x-.5,f.y-.5,b.x,b.y))ou.filter(u=>u.ordre.k==='recolte'&&u.pv>25).sort((p,q)=>Math.hypot(p.x-b.x,p.y-b.y)-Math.hypot(q.x-b.x,q.y-b.y)).slice(0,4).forEach(u=>ordre(u,{k:'chasse',c:b}))}
   for(const u of ou)if(u.ordre.k==='recolte')cpt[u.ordre.n.type]++;else if(u.ordre.k==='chasse')cpt.nour++;
  const poids={nour:.42,bois:.3,or:S.t>90?.2:.08,pier:age>0||S.t>220?.12:.02};
@@ -19,19 +19,15 @@ function penser(){const m=S.ents.filter(e=>e.eq===1&&e.vif),f=m.find(e=>e.type==
    if(ok){es++;const ac=chemin(f.x+1.5,f.y+4.5,{x0:x,y0:y,x1:x+s,y1:y+s},.8);if(!ac.ok||ac.p.length>32)continue;payer(1,B[t].c);const b=batir(1,t,x,y);ou.slice().sort((u,v)=>dist(u.x,u.y,rect(b))-dist(v.x,v.y,rect(b))).slice(0,t==='chateau'?4:2).forEach(u=>ordre(u,{k:'batir',c:b}));return true}}return false};
  for(const b of chant)if(!ou.some(u=>u.ordre.c===b)&&ou[0])ordre(ou[0],{k:'batir',c:b});
  if(chant.length<2){const n=t=>bt(t).length,nc=n('cour'),champs=S.gis.filter(g=>g.champ&&g.eq===1).length,pres=S.gis.filter(g=>g.type==='nour'&&!g.champ&&g.q>0&&Math.hypot(g.x-f.x-2,g.y-f.y-2)<14).length;
-  if(pm-p<5&&pm<PMAX&&!chant.some(b=>b.type==='case_'))poser('case_');
-  else if(!nc){if(S.t>40)poser('cour')}
-  else if(!n('champ')&&champs<[9,18,27][D]&&pres<7&&S.t>80)poser('champ');
-  else if(!n('forge')&&S.t>[300,200,150][D])poser('forge');
-  else if(nc&&!n('moulin')&&n('champ')+champs>0&&S.t>[420,300,220][D])poser('moulin');
-  else if(nc<[1,2,3][D]&&S.t>300)poser('cour');
-  else if(age>=2&&!n('chateau'))poser('chateau');
-  else if(age>=1&&!n('tour'))poser('tour');
-  else if(age>=1&&!n('univ'))poser('univ');
-  else if(age>=1&&!n('atelier')&&D)poser('atelier');
-  else if(age>=1&&!n('eglise'))poser('eglise');
-  else if(!S.map&&pm>40&&S.gis.some(g=>g.type==='bois'&&g.q>0)&&n('grenier')<2){const g=gisPres({eq:1},'bois',f.x+2,f.y+2,30);if(g&&dist(g.x,g.y,rect(f))>8&&peut(1,B.grenier.c))for(let k=0;k<20;k++){const x=g.x+(rnd()*8-4|0),y=g.y+(rnd()*8-4|0);if(libre('grenier',x,y)&&relie(f.x+1,f.y+4.5,x-1,y-1)){payer(1,B.grenier.c);const b=batir(1,'grenier',x,y);if(ou[0])ordre(ou[0],{k:'batir',c:b});break}}}
-  else if(age>=1&&n('tour')<[1,2,4][D]&&r.pier>250)poser('tour')}
+  const early=(a,b,c)=>S.t>[a,b,c][D],barn=()=>{const g=gisPres({eq:1},'bois',f.x+2,f.y+2,30);if(!g||dist(g.x,g.y,rect(f))<=8)return false;for(let k=0;k<20;k++){const x=g.x+(rnd()*8-4|0),y=g.y+(rnd()*8-4|0);if(libre('grenier',x,y)&&relie(f.x+1,f.y+4.5,x-1,y-1)){payer(1,B.grenier.c);const b=batir(1,'grenier',x,y);if(ou[0])ordre(ou[0],{k:'batir',c:b});return true}}return false};
+  /* priorities: the first building that can really be placed is started; an unaffordable one is saved for, 25 s at most */
+  const plan=[[pm-p<5&&pm<PMAX&&!chant.some(b=>b.type==='case_'),'case_'],[!nc&&early(40,30,20),'cour'],[!n('champ')&&champs<(pres<7?[9,18,27][D]:Math.min([9,18,27][D],(S.t-[330,240,170][D])/[45,30,20][D]))&&early(80,60,45),'champ'],[!n('forge')&&early(240,160,110),'forge'],
+   [nc&&!n('moulin')&&n('champ')+champs>0&&early(360,240,170),'moulin'],[nc<[1,2,3][D]&&early(300,240,170),'cour'],[age>=2&&!n('chateau'),'chateau'],[age>=1&&!n('tour'),'tour'],[age>=1&&!n('univ'),'univ'],[age>=1&&!n('atelier')&&D,'atelier'],[age>=1&&!n('eglise'),'eglise'],
+   [!S.map&&pm>40&&n('grenier')<2,'grenier'],[age>=1&&n('tour')<[1,2,4][D]&&r.pier>250,'tour']];
+  let first=true;
+  for(const[ok,t]of plan){if(!ok||manque(1,B[t])||S.t<((S.ia.ko||{})[t]||0))continue;
+   if(!peut(1,B[t].c)){if(!first)continue;first=false;const q=S.ia.res&&S.ia.res.t===t?S.ia.res:(S.ia.res={t,d:S.t});if(S.t-q.d<25){for(const k in B[t].c)garde[k]=(garde[k]||0)+B[t].c[k];break}(S.ia.ko=S.ia.ko||{})[t]=S.t+60;S.ia.res=null;first=true;continue}
+   first=false;if(t==='grenier'?barn():poser(t)){S.ia.res=null;break}}}
  /* composition: match what the player fields */
  const toi={inf:0,pique:0,arc:0,cav:0,siege:0,moine:0};let tot=1;for(const e of S.ents)if(e.u&&!e.eq&&U[e.type].arme){toi[U[e.type].cl]++;tot++}
  const max=[16,30,50][D],P={fantassin:2+4*toi.pique/tot,piquier:1+9*toi.cav/tot,archer:2+4*(toi.inf+toi.pique)/tot,frondeur:.4+7*toi.arc/tot,buffle:.7+3*(toi.arc+3*toi.siege)/tot,chevalier:age>=1?2.5*(1-toi.pique/tot):0};

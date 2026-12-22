@@ -1,6 +1,6 @@
 /* ---------- A* ---------- */
 const G=new Float32Array(N*N),PA=new Int32Array(N*N),FE=new Uint8Array(N*N),TI=new Int32Array(N*N*8),TF=new Float32Array(N*N*8);let NOEUDS=0;
-function chemin(x,y,r,po){
+function chemin(x,y,r,po){if(RS)return cheminRS(x,y,r,po);
  G.fill(1e9);FE.fill(0);const d0=I(borne(x|0,0,N-1),borne(y|0,0,N-1));let nt=0;
  const h=i=>{const X=i%N+.5,Y=(i/N|0)+.5,a=Math.max(r.x0-X,0,X-r.x1),b=Math.max(r.y0-Y,0,Y-r.y1);return a>b?a+.414*b:b+.414*a};
  const push=(i,f)=>{let k=nt++;while(k){const p=k-1>>1;if(TF[p]<=f)break;TF[k]=TF[p];TI[k]=TI[p];k=p}TF[k]=f;TI[k]=i};

@@ -47,7 +47,7 @@ body,canvas,#ecran,#ecran *,#bas,#bas *,#haut,#haut *,button,.cmd{cursor:var(--c
 #choix small{color:#d8ab5a;letter-spacing:.14em}#choix h2{margin:4px 0;font-size:28px;color:#ffe2a4}#choix p{margin:0 0 16px;color:#d9c39a}
 #choix section{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}#choix section.n2,#choix section.n4{grid-template-columns:1fr 1fr}
 #choix button{font:inherit;color:inherit;text-align:center;padding:14px 12px;background:linear-gradient(#4a3423,#2c1d13);border:1px solid #7d5d2c;display:flex;flex-direction:column;align-items:center;gap:7px}#choix button:hover,#choix button:focus-visible{border-color:#ffd98a;background:linear-gradient(#5f4229,#382416);outline:none}
-#choix button b{width:48px;height:48px;display:block;position:relative}#choix button b svg,#choix button b .ic{width:48px;height:48px;display:block}#choix strong{color:#ffd98a;font-size:17px}#choix button span:not(.ic){font-size:14px;line-height:1.35}
+#choix button b{width:48px;height:48px;display:block;position:relative}#choix button b svg,#choix button b .ic{width:48px;height:48px;display:block;background-size:cover;background-position:center}#choix strong{color:#ffd98a;font-size:17px}#choix button span:not(.ic){font-size:14px;line-height:1.35}
 
 #ecran #fond{position:absolute;inset:0;width:100%;height:100%}
 #ecran>div.acc{position:relative;width:100%;height:100%;max-width:none;max-height:none;padding:4vh 4vw;box-sizing:border-box;display:grid;grid-template:auto 1fr auto/260px minmax(0,640px);gap:2.500vh 34px;text-align:left;color:#f0dfbd;overflow:hidden;font-family:'Palatino Linotype',Palatino,'Book Antiqua',serif}
@@ -66,4 +66,4 @@ body,canvas,#ecran,#ecran *,#bas,#bas *,#haut,#haut *,button,.cmd{cursor:var(--c
 .acc aside{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:18px}
 @media(max-width:820px){#ecran>div.acc{grid-template:auto auto auto auto/minmax(0,1fr);overflow:auto;padding:18px}.acc nav{flex-direction:row;flex-wrap:wrap}#ecran .acc nav button{padding:8px 11px;font-size:16px}.acc main{max-height:none}.acc .ta{columns:1}}
 #jrn{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:92vw;padding:10px 14px;background:#1c120be8;border:1px solid #b98a45;color:#ffe9c0;font-size:16px}#jrn button{padding:6px 11px;white-space:nowrap}
-#ecran button.cartes{display:block}
+#ecran button.cartes{display:block}#actions:not(:has([data-i],.cmd:not(.vide))){visibility:hidden}

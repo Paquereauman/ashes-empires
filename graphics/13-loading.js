@@ -1,10 +1,10 @@
 /* ---------- Assets (0 A.D., Wildfire Games, CC-BY-SA 3.0) ---------- */
 const lis=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)},gros=t=>U[t].monte||U[t].engin,DUREE=.6,mod=(a,b)=>((a%b)+b)%b;
-const SPR={},TER={},UNI={},ICM={};let PRET=false;
+const ACC={},SPR={},TER={},UNI={},ICM={};let PRET=false;
 const oct=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
 async function photo(b){const i=new Image();i.src='data:image/webp;base64,'+b;await i.decode();return i}
 const toile=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
-async function charger(fait){const A=JSON.parse($('assets').textContent);SONS=A.son;MUSQ=A.mus;for(const[i,c]of[['volm','m'],['vole','e']]){$(i).value=REG[c]*100;$(i).oninput=e=>{REG[c]=e.target.value/100;regle()};$(i).onchange=e=>e.target.blur()}$('assets').remove();{const e=document.createElement('style');e.textContent=Object.entries(A.ico).map(([k,b])=>`.i-${k}{background-image:url(data:image/webp;base64,${b})}`).join('');document.head.append(e);for(const k in A.ico)ICM[k]=1}let n=0;const T=Object.keys(A.spr).length+Object.keys(A.ter).length+Object.keys(A.uni).length,un=()=>fait(++n/T);
+async function charger(fait){const A=JSON.parse($('assets').textContent);SONS=A.son;MUSQ=A.mus;for(const[i,c]of[['volm','m'],['vole','e']]){$(i).value=REG[c]*100;$(i).oninput=e=>{REG[c]=e.target.value/100;regle()};$(i).onchange=e=>e.target.blur()}$('assets').remove();await moteur(A.wasm);for(const k in A.acc)ACC[k]=await photo(A.acc[k]);{const e=document.createElement('style');e.textContent=Object.entries(A.ico).map(([k,b])=>`.i-${k}{background-image:url(data:image/webp;base64,${b})}`).join('');document.head.append(e);for(const k in A.ico)ICM[k]=1}let n=0;const T=Object.keys(A.spr).length+Object.keys(A.ter).length+Object.keys(A.uni).length,un=()=>fait(++n/T);
  const enT=i=>{const c=toile(i.naturalWidth,i.naturalHeight);c.getContext('2d').drawImage(i,0,0);return c};
  await Promise.all([...Object.entries(A.spr).map(async([k,s])=>{s.im=enT(await photo(s.im));s.om=enT(await photo(s.om));
    const w=Math.ceil(s.w),h=Math.ceil(s.h),c=toile(w,h),q=c.getContext('2d',{willReadFrequently:true});q.drawImage(s.im,0,0,w,h);const d=q.getImageData(0,0,w,h).data;s.mw=w;s.mh=h;s.ma=new Uint8Array(w*h);for(let i=0;i<w*h;i++)s.ma[i]=d[i*4+3];SPR[k]=s;un()}),

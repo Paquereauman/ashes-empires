@@ -18,13 +18,15 @@ function majBat(b,dt){b.mal-=dt;if(b.prog<1||b.type==='mur')return;if(b.gar)for(
   if(b.ral){const n=b.ral.gis;if(n&&u.type==='batisseur'&&n.q>0)ordre(u,{k:'recolte',n});else{const q=casesPres(b.ral.x,b.ral.y,6);if(q.length)ordre(u,{k:'aller',x:q[u.id%q.length][0],y:q[u.id%q.length][1]})}}}}}
 const TETE=new Int32Array(N*N);
 const rayon=t=>U[t].engin?.46:U[t].monte?.33:.21;
-function pas(dt){if(!S||S.fin)return;S.t+=dt;NCH=0;NOEUDS=0;majLieux(dt);for(const q of[0,1])if(tq(q,'capital'))S.r[q].or+=2*dt;if((S.tnas=(S.tnas||0)-dt)<0){S.tnas=.3;for(const e of S.ents)e.nas=0;for(const e of S.ents)if(e.u&&e.vif&&e.cible&&e.cible.u&&U[e.type].po<2)e.cible.nas=(e.cible.nas||0)+1}
+function pas(dt){if(!S||S.fin)return;PASN++;DEDANS=true;try{pasInterne(dt)}finally{DEDANS=false}}
+function pasInterne(dt){S.t+=dt;NCH=0;NOEUDS=0;majLieux(dt);for(const q of[0,1])if(tq(q,'capital'))S.r[q].or+=2*dt;if((S.tnas=(S.tnas||0)-dt)<0){S.tnas=.3;for(const e of S.ents)e.nas=0;for(const e of S.ents)if(e.u&&e.vif&&e.cible&&e.cible.u&&U[e.type].po<2)e.cible.nas=(e.cible.nas||0)+1}
  const ph=S.t%120,av=S.crue;S.crue=!S.map&&S.t>=120&&ph<20;
  if(!S.map&&ph>=105&&!S.annonce){S.annonce=true;dire('The river swells: flood in 15 seconds!');son(220,.5,.08)}
  if(S.crue&&!av){S.annonce=false;dire('The flood! The fords are drowned.');for(const u of S.ents)if(u.u&&u.ch)u.ch=null}
  if(av&&!S.crue){dire('The river recedes: the banks bloom again.');for(const n of S.gis)if(n.type==='nour'&&!n.champ&&!n.bete&&S.dr[I(n.x,n.y)]<=5){
    if(n.q<=0){if(S.bloc[I(n.x,n.y)]||S.ents.some(u=>u.u&&(u.x|0)===n.x&&(u.y|0)===n.y))continue;S.bloc[I(n.x,n.y)]=n;solCase(n)}n.q=Math.min(n.max,n.q+60)}}
  for(const n of S.gis)n.occ=0;for(const e of S.ents)if(e.u){e.ax=e.x;e.ay=e.y;if(e.ordre.k==='recolte')e.ordre.n.occ++}
+ releve();
  for(const e of S.ents.slice())if(e.vif)e.u?majUnite(e,dt):majBat(e,dt);
  for(const b of S.betes)if(b.vif)majBete(b,dt);
  const us=S.ents.filter(e=>e.u&&e.vif);
