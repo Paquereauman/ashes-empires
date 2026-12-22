@@ -42,3 +42,5 @@ No licence has been chosen for the code yet.
 ## Movement engine
 
 Pathfinding, sight and the fog of war run in a small Rust engine (`engine/`), compiled to WebAssembly and shipped as `engine/engine.wasm`. You only need Rust if you change it. If a browser cannot load the engine, the game uses the same code in JavaScript (`movement/`).
+
+<!-- robot test -->
