@@ -1,0 +1,95 @@
+/* ---------- Sounds and music ---------- */
+let ac_,SM,SE,VOIX=0,CHAUD=0,MU=null,muT=0,muS=0;const REG={m:.45,e:.8},SB={},SD={},DER={},AMB={};let SONS={},MUSQ={};
+try{Object.assign(REG,JSON.parse(localStorage.getItem('argile-son')||'{}'))}catch(_){}
+const DEL={prie:2.3,ours:1.2,cata:.15,treb:.2,bloc:.1,chair:.09,fimp:.09,epee:.08,lance:.1,arc:.05,fronde:.07,choc:.1,marteau:.09,bois:.09,pierre:.09,cuivre:.09,champ:.16,baie:.2,viande:.25,mort:.12,ecroule:.25,vsel:.5,ordre:.7,poule:4,mouton:3,vache:9,cochon:7,bloc:.1,cheval:.8,erreur:.4,s_:.15},
+ FORT={marteau:.55,bois:.6,pierre:.5,cuivre:.5,champ:.45,baie:.45,viande:.5,arc:.5,fronde:.5,fimp:.4,chair:.5,epee:.6,lance:.55,choc:.6,cor:.8,vsel:.75,mouton:.45,poule:.35,vache:.35,cochon:.35,porteo:.6,portef:.6,formef:.6,formec:.6,formev:.6,formem:.6};
+function reveille(){if(!ac_)try{ac_=new AudioContext();SM=ac_.createGain();SE=ac_.createDynamicsCompressor();SE.threshold.value=-16;SE.ratio.value=5;SM.connect(SE).connect(ac_.destination);regle()}catch(_){ac_=null}if(ac_&&ac_.state==='suspended')ac_.resume();if(MU&&MU.paused&&!muet)MU.play().catch(()=>{})}
+function regle(){if(ac_)SM.gain.setTargetAtTime(muet?0:REG.e,ac_.currentTime,.05);if(MU){if(muet)MU.pause();else MU.play().catch(()=>{})}try{localStorage.setItem('argile-son',JSON.stringify(REG))}catch(_){}}
+/* place on screen: volume and side; nothing if out of view */
+function lieuS(e){if(!e)return[1,0];if(e.vif!==undefined&&!visible(e))return null;const[X,Y]=ecranPos(...(e.b?centre(e):[e.x,e.y])),x=(X/W-.5)*2,y=(Y/(H-HB)-.5)*2,d=Math.max(Math.abs(x),Math.abs(y));if(d>1.35)return null;return[(d<.8?1:borne((1.35-d)/.55,0,1))*borne(.45+cam.z*.5,.5,1),borne(x*.7,-.8,.8)]}
+function decode(k,i){const c=k+i;return SB[c]||(SB[c]=ac_.decodeAudioData(oct(SONS[k][i]).buffer).then(b=>SD[c]=b).catch(()=>SD[c]=null))}
+function jouer(k,e,v=1,clef=k){const l=SONS[k];if(!l||!l.length||!ac_||muet)return;const t=ac_.currentTime,d=DEL[clef]||.06;if(t-(DER[clef]||-9)<d||VOIX>26)return;const p=lieuS(e);if(!p||p[0]<=0)return;DER[clef]=t;
+ const i=Math.random()*l.length|0,go=b=>{if(!b||ac_.currentTime-t>.3)return;const s=ac_.createBufferSource(),q=ac_.createGain(),n=ac_.createStereoPanner();s.buffer=b;s.playbackRate.value=clef==='vsel'||clef==='ordre'?1:.94+Math.random()*.12;q.gain.value=v*p[0]*(FORT[k]||.7);n.pan.value=p[1];s.connect(q).connect(n).connect(SM);VOIX++;s.onended=()=>VOIX--;s.start()};
+ SD[k+i]!==undefined?go(SD[k+i]):decode(k,i).then(go)}
+/* Church bell, made of a few harmonics */
+function cloche(e,v=.16){if(!ac_||muet)return;const p=lieuS(e),t=ac_.currentTime;if(!p||t-(DER.cl||-9)<2)return;DER.cl=t;for(const[f,a,d]of[[1,1,2.6],[2,.6,1.9],[2.4,.45,1.5],[3,.3,1.1],[4.5,.18,.7],[.5,.5,3]]){const o=ac_.createOscillator(),q=ac_.createGain();o.frequency.value=392*f;q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v*a*p[0],t+.006);q.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(SM);o.start();o.stop(t+d)}}
+function son(f,d,v,e){if(muet||!ac_||(e&&!visible(e)))return;const o=ac_.createOscillator(),q=ac_.createGain();o.type='triangle';o.frequency.value=f;q.gain.setValueAtTime(v,ac_.currentTime);q.gain.exponentialRampToValueAtTime(.0001,ac_.currentTime+d);o.connect(q).connect(SM);o.start();o.stop(ac_.currentTime+d)}
+const SBAT={univ:'library',eglise:'temple',foyer:'civ_center',case_:'house',grenier:'farmstead',moulin:'farmstead',cour:'barracks',forge:'forge',atelier:'forge',tour:'tower',chateau:'fortress',temple:'temple',mur:'wall',porte:'gate',champ:'field'};
+function sonSel(){const c=sel[0];if(!c||c.eq)return;if(c.b)return c.type==='eglise'&&c.prog>=1?(cloche(null,.09),jouer('s_eglise',null,1.2,'s_')):jouer(c.prog<1?'marteau':'s_'+SBAT[c.type],null,c.type==='chateau'?1.5:c.type==='case_'||c.type==='case'?1.4:.9,'s_');if(U[c.type].engin)return jouer('machine',null,.5,'vsel');if(U[c.type].monte)jouer('cheval',null,.4);jouer('vsel',null)}
+function sonOrdre(l,o){const u=l.find(u=>U[u.type]&&!U[u.type].engin);if(!u)return jouer('machine',null,.5,'ordre');if(U[u.type].monte)jouer('cheval',null,.4);jouer({attaque:u.type==='moine'?'vsoin':'vatt',assaut:'vatt',batir:'vbatir',recolte:'vrec',chasse:'vchasse',garnir:'vabri'}[o]||'valler',null,.75,'ordre')}
+const sonRec={bois:'bois',pierre:'pierre',cuivre:'cuivre',baie:'baie',viande:'viande'};
+/* one tool strike per gesture: when the gesture's phase passes the hit point */
+function geste(u,k){if(!ac_||muet)return;const p=u.tp;if(u.tq<.45&&p>=.45)jouer(k,u);u.tq=p}
+/* music: calm in peacetime, tense when fighting */
+let MCH=null,MNO=-1;const BLOB={};
+function musique(ch){MCH=ch;const l=MUSQ[ch];if(!l){if(MU){MU.pause();MU=null}return}let i;do i=Math.random()*l.length|0;while(l.length>1&&i===MNO);MNO=i;const k=ch+i;if(MU)MU.pause();MU=new Audio(BLOB[k]||(BLOB[k]=URL.createObjectURL(new Blob([oct(l[i])],{type:'audio/ogg'}))));MU.volume=0;muS=0;MU.onended=()=>{MU=null;muT=ch==='paix'?9:1;if(ch==='victoire')MCH='fin'};if(!muet)MU.play().catch(()=>{})}
+function boucleAmb(k,v){let a=AMB[k];if(!a){if(v<.02||!SONS[k])return;a=AMB[k]={v:0};decode(k,0).then(b=>{if(!b)return;const s=ac_.createBufferSource();a.g=ac_.createGain();a.g.gain.value=0;s.buffer=b;s.loop=true;s.connect(a.g).connect(SM);s.start(0,Math.random()*b.duration)})}if(a.g&&Math.abs(a.v-v)>.004){a.v=v;a.g.gain.setTargetAtTime(v,ac_.currentTime,.6)}}
+let tA=0,tM=0;function majSon(t,dt){if(!ac_)return;CHAUD=Math.max(0,CHAUD-dt*(S&&!pause?1.3:0));
+ if(MU){muS=borne(muS+dt/(MCH!==voulue()?-1.6:2.4),0,1);MU.volume=borne(muS*REG.m,0,1);if(MCH!==voulue()&&muS<=0){MU.pause();MU=null;muT=.3}}else if(MCH!=='fin'||voulue()!=='victoire'){muT-=dt;if(muT<=0&&!muet&&voulue())musique(voulue())}
+ if(muet||!S)return;if(t-tM>850){tM=t;if(!pause)for(const b of S.ents)if(b.type==='forge'&&b.fu>.4&&visible(b))jouer('marteau',b,.7,'forge')}
+ if(t-tA<450)return;tA=t;const a=borne((cam.x/32+cam.y/16)/2,1,N-2),b=borne((cam.y/16-cam.x/32)/2,1,N-2),R=9/cam.z;let eau=0,n=0;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const x=a+i*R/2|0,y=b+j*R/2|0;if(!dans(x,y))continue;n++;if(S.T[I(x,y)]===1||S.T[I(x,y)]===2)eau++}
+ const pr=(f,r)=>{let m=0;for(const e of S.ents)if(e.b&&e.prog>=1&&f(e)&&S.vu[I(e.x,e.y)]===2)m=Math.max(m,1-Math.hypot(e.x-a,e.y-b)/r);return m},z=S.fin||pause?0:borne(.35+cam.z*.5,.4,1),calme=CHAUD>6?.35:1;
+ boucleAmb('riviere',z*.34*Math.min(1,eau/(n||1)*3));boucleAmb('oiseaux',z*.16*calme*(1-eau/(n||1)*.6));boucleAmb('feu',z*.3*Math.max(pr(e=>e.type==='foyer'||e.type==='forge'||e.type==='tour',9),0));boucleAmb('ferme',z*.2*calme*Math.max(pr(e=>e.type==='moulin'||e.type==='grenier',11),0));
+ if(z&&calme===1&&Math.random()<.12){const m=S.betes.filter(e=>e.vif&&e.type==='mouton'&&visible(e));if(m.length)jouer('mouton',m[Math.random()*m.length|0]);const f=S.ents.find(e=>e.b&&!e.eq&&e.prog>=1&&(e.type==='moulin'||e.type==='foyer')&&visible(e));if(f)jouer(Math.random()<.6?'poule':Math.random()<.5?'vache':'cochon',f)}}
+const voulue=()=>S&&S.fin?S.fin==='victoire'?'victoire':'':CHAUD>9||MCH==='guerre'&&CHAUD>.5?'guerre':'paix';
+addEventListener('pointerdown',reveille,true);addEventListener('keydown',reveille,true);
+document.addEventListener('visibilitychange',()=>{if(!ac_)return;if(document.hidden){ac_.suspend();if(MU)MU.pause()}else reveille()});
+function reglSon(){const p=$('sonp');p.style.display=p.style.display==='block'?'none':'block'}
+function coupe(){muet=!muet;$('sonb').classList.toggle('non',muet);dire(muet?'Sound off':'Sound on');regle()}
+const monde=(x,y)=>{const a=(x-W/2)/cam.z+cam.x,b=(y-(H-HB)/2)/cam.z+cam.y;return versSol(a,b)};
+let ORI=0,trace=null;
+const casePlace=()=>{const[x,y]=monde(souris.x,souris.y);if(place==='champ'&&!touches.Alt){const p=placeChamp(0,x,y);if(p)return p}if(place==='porte'){const X=Math.floor(x),Y=Math.floor(y),b=dans(X,Y)&&S.bloc[I(X,Y)];if(b&&b.type==='mur')ORI=lie(X,Y-1)+lie(X,Y+1)>lie(X-1,Y)+lie(X+1,Y)?1:0}const[w,h]=emp(place,ORI);return[Math.round(x-w/2),Math.round(y-h/2)]};
+/* L-shaped path: the long side first */
+function traceMur(){const[x,y]=monde(souris.x,souris.y),b=[borne(Math.floor(x),0,N-1),borne(Math.floor(y),0,N-1)],a=trace||b,l=[],dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]),h=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]);let[p,q]=a;l.push([p,q]);const X=()=>{while(p!==b[0])l.push([p+=dx,q])},Y=()=>{while(q!==b[1])l.push([p,q+=dy])};if(h){X();Y()}else{Y();X()}return l}
+function poserMurs(suite){const l=traceMur();trace=null;const f=[];for(const[x,y]of l){const b=S.bloc[I(x,y)];if(b&&b.type==='mur'||!posable(x,y))continue;if(!peut(0,B.mur.c)){dire(manqueRes(0,B.mur.c));break}payer(0,B.mur.c);f.push(batir(0,'mur',x,y))}
+ if(f.length){const v=sel.filter(u=>u.type==='batisseur');v.forEach((u,i)=>donner(u,{k:'batir',c:f[i*f.length/v.length|0]},enSerie));enSerie=suite;jouer('marteau')}else if(l.length===1)dire('Invalid location');if(!suite){place=null;menu=''}}
+const posable=(x,y)=>{if(!libre(place,x,y,ORI))return false;const[w,h]=emp(place,ORI);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!S.vu[I(x+i,y+j)])return false;return true};
+const ecranPos=(x,y)=>{const p=iso(x,y);return[(p[0]-cam.x)*cam.z+W/2,(p[1]-cam.y)*cam.z+(H-HB)/2]};
+function sous(mx,my,av){let m=null,md=17*Math.max(.8,cam.z);for(const e of S.ents)if(e.u&&montre(e)){const[a,b]=ecranPos(e.x,e.y),d=Math.hypot(a-mx,b-11*cam.z-my);if(d<md){md=d;m=e}}if(m)return m;
+ if(av){for(const e of S.betes)if(e.vif&&S.vu[I(e.x|0,e.y|0)]===2){const[a,b]=ecranPos(e.x,e.y),d=Math.hypot(a-mx,b-8*cam.z-my);if(d<md){md=d;m=e}}if(m)return m}
+ for(const dy of[0,10,24]){const[x,y]=monde(mx,my+dy*cam.z);if(!dans(x|0,y|0)||x<0||y<0)continue;const b=S.bloc[I(x|0,y|0)];if(b&&(b.gis?S.vu[I(b.x,b.y)]:montre(b)))return b}return null}
+/* file = Shift held: the order is added to the queue */
+function donner(u,o,file){if(file&&!['rien','recolte','tenir','patrouille'].includes(u.ordre.k))(u.qf=u.qf||[]).push(o);else{u.qf=null;ordre(u,o)}}
+function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode==='assaut'||c&&c.eq===1;
+ if(!us.length){for(const b of sel)if(b.b&&!b.eq&&B[b.type].forme){b.ral={x,y,gis:c&&c.gis?c:null};son(300,.08,.04)}return}
+ if(us.every(u=>u.type==='moine')){const r=reliqPres(x,y),d=c&&c.b&&!c.eq&&(c.type==='univ'||c.type==='eglise')&&us.filter(u=>u.rel);if(r||blesse(c)||d&&d.length){EQP=0;sonOrdre(us,'aller');S.ping={x,y,t:S.t,c:'#8ff0a8'};if(r){const u=us.slice().sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y)).find(u=>!u.rel);if(u)donner(u,{k:'relique',r},file)}else if(d&&d.length)d.forEach(u=>donner(u,{k:'relique',r:u.rel},file));else us.forEach(u=>u!==c&&donner(u,{k:'soigner',c},file));return}}
+ EQP=0;sonOrdre(us,c&&c.eq===1?'attaque':mode==='assaut'?'assaut':us[0].type!=='batisseur'?'aller':c&&c.bete&&!c.gis?'chasse':c&&c.gis?'recolte':c&&c.b?'batir':'aller');S.ping={x,y,t:S.t,c:rouge?'#ff6b81':'#ffe9a8'};
+ const cs=casesPres(x,y,us.length);us.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+ const ar=us.filter(u=>U[u.type].arme);
+ if(ar.length&&ar.length===us.length&&!(c&&c.eq===1&&!c.bete)&&!(c&&c.bete&&!c.gis)&&mode!=='patrouille'){const q=cs[0],l=q?lancer(us,mode==='assaut'?'assaut':'aller',...(passable(x|0,y|0)?[x,y]:q),FORM,file):[];S.pts={t:S.t,l};return}
+ us.forEach((u,i)=>{const bt=u.type==='batisseur';
+  if(c&&c.bete&&!c.gis&&!bt){if(u.type==='eclaireur')return donner(u,{k:'suivre',c},file);if(!U[u.type].engin&&!U[u.type].foi)return donner(u,{k:'chasse',c},file)}
+  if(c&&c.eq===1&&!c.bete)donner(u,{k:'attaque',c},file);
+  else if(c&&c.bete&&!c.gis&&bt)donner(u,{k:'chasse',c},file);
+  else if(c&&c.gis&&bt&&!(c.champ&&c.eq))donner(u,{k:'recolte',n:i?gisPres(u,c.type,c.x,c.y,4)||c:c},file);
+  else if(c&&c.b&&bt&&(c.prog<1||c.pv<c.max))donner(u,{k:'batir',c},file);
+  else if(c&&c.b&&bt&&u.porte&&u.ordre.n&&prend(c,u.porte.type))u.ordre.rentre=true;
+  else{const p=cs[i%cs.length];if(p)donner(u,mode==='patrouille'&&!bt?{k:'patrouille',x:p[0],y:p[1],x2:u.x,y2:u.y}:{k:mode==='assaut'&&!bt?'assaut':'aller',x:p[0],y:p[1]},file)}
+  if(c&&c.gis)c.occ=(c.occ||0)+1})}
+/* left click when an order is waiting for its target */
+function cibler(mx,my,c,file){const m=modeA;if(!file)modeA=false;
+ if(m==='ral')return ordonner(mx,my,c);
+ if(m==='reparer'){if(c&&c.b&&!c.eq&&(c.prog<1||c.pv<c.max))return ordonner(mx,my,c,null,file);return dire('Pick a damaged building or one under construction')}
+ if(m==='garnir'){const l=sel.filter(u=>u.u&&!u.eq&&abrite(c,u));if(!l.length)return dire('Pick your own Hearth, Watchtower or Castle');son(300,.08,.04);return l.forEach(u=>donner(u,{k:'garnir',c},file))}
+ if(m==='sol')return viserSol(mx,my,file);
+ if(m==='suivre'){const l=sel.filter(u=>u.u&&!u.eq&&u!==c);if(!c||!(c.u||c.bete)||c.gis||!l.length)return dire('Pick a unit or an animal to follow');jouer('ordre');S.ping={x:c.x,y:c.y,t:S.t,c:'#ffe9a8'};return l.forEach(u=>donner(u,{k:'suivre',c},file))}
+ if(m==='soigner'){const l=sel.filter(u=>u.type==='moine'&&!u.eq&&u!==c);if(!blesse(c))return dire('Pick one of your wounded units');S.ping={x:c.x,y:c.y,t:S.t,c:'#8ff0a8'};return l.forEach(u=>donner(u,{k:'soigner',c},file))}
+ ordonner(mx,my,c&&c.eq===1?c:null,m,file)}
+const jeteurs=()=>sel.filter(u=>u.u&&!u.eq&&(u.type==='trebuchet'||u.type==='onagre'));
+function viserSol(x,y,file){const l=jeteurs();for(const u of l)donner(u,{k:'sol',x,y,f:1},file);if(l.length){son(200,.1,.06);S.ping={x,y,t:S.t,c:'#ff6b81'}}}
+/* circles: range, dead zone, aimed point */
+function dessCible(){const l=jeteurs();if(!l.length)return;const el=(x,y,r)=>{const[a,b]=iso(x,y);g.beginPath();g.ellipse(a,b,r*45.25,r*22.63,0,0,7)},m=modeA==='sol',vis=l.filter(u=>u.ordre.k==='sol');if(!m&&!vis.length)return;
+ for(const u of(m?l:vis).slice(0,6)){const x=u.vx||u.x,y=u.vy||u.y;g.lineWidth=2;g.strokeStyle='#ffd98a99';g.setLineDash([9,8]);el(x,y,poU(0,u.type));g.stroke();if(U[u.type].min){g.strokeStyle='#ff6a5c99';el(x,y,U[u.type].min);g.stroke()}g.setLineDash([])}
+ const z=(x,y,t,d)=>{const r=t==='trebuchet'?.95:1.75;g.fillStyle='rgba(220,50,35,.25)';g.strokeStyle='#ff5a45';g.lineWidth=2;el(x,y,r);g.fill();g.stroke();if(d){el(x,y,r*(1-S.t*.9%1));g.globalAlpha=.6;g.stroke();g.globalAlpha=1}const[a,b]=iso(x,y);g.beginPath();g.moveTo(a-9,b);g.lineTo(a+9,b);g.moveTo(a,b-6);g.lineTo(a,b+6);g.stroke()};
+ for(const u of vis)z(u.ordre.x,u.ordre.y,u.type,1);if(m&&souris.dedans&&souris.y<H-HB)z(...monde(souris.x,souris.y),l[0].type)}
+const memeType=c=>S.ents.filter(u=>{const p=ecranPos(...centre(u));return u.type===c.type&&!u.eq&&p[0]>0&&p[0]<W&&p[1]>0&&p[1]<H-HB});
+let enSerie=false,camV=[0,0];
+cv.onmousedown=e=>{if(!S||S.fin)return;
+ const x=e.clientX,y=e.clientY;souris.x=x;souris.y=y;
+ if(e.button===1){e.preventDefault();pan={x,y,x0:x,y0:y};camV=[0,0];return}
+ const[mx,my]=monde(x,y),dd=mx>=0&&my>=0&&mx<N&&my<N;
+ if(e.button===2){if(trace){trace=null;return}if(place||modeA){place=null;modeA=false;return}if(dd){const c=sous(x,y,sel.some(u=>u.u&&!u.eq));if(e.altKey&&sel.some(u=>u.u&&!u.eq&&abrite(c,u))){modeA='garnir';cibler(mx,my,c,e.shiftKey);modeA=false}else ordonner(mx,my,c,null,e.shiftKey)}return}
+ if(place==='mur'){trace=null;trace=traceMur()[0];return}
+ if(place){const[a,b]=casePlace();if(!posable(a,b))return jouer('erreur'),dire('Invalid location');const t=place;if(!peut(0,B[t].c)){place=null;return dire(manqueRes(0,B[t].c))}payer(0,B[t].c);if(t==='porte')for(let i=0;i<4;i++){const m=S.bloc[ORI?I(a,b+i):I(a+i,b)];if(m&&m.type==='mur'){m.vif=false;S.r[0].pier+=5}}const n=batir(0,t,a,b,false,ORI);sel.filter(u=>u.type==='batisseur').forEach(u=>donner(u,{k:'batir',c:n},enSerie));enSerie=e.shiftKey;jouer('marteau');if(!e.shiftKey){place=null;menu=''}return}
+ if(modeA){if(dd)cibler(mx,my,sous(x,y,modeA==='suivre'),e.shiftKey);return}
+ glisse={x,y}};

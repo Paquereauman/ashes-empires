@@ -1,0 +1,40 @@
+# Ashes Empires
+
+A real-time strategy game that runs in your browser: two peoples, four ages, from the Middle Ages to the industrial era.
+
+- **Play**: [open the game online](https://paquereauman.github.io/ashes-empires/), or download the file from the [latest release](https://github.com/Paquereauman/ashes-empires/releases/latest) and open it. You need a recent Edge, Chrome or Firefox.
+- **Report a bug**: [fill in the bug form](https://github.com/Paquereauman/ashes-empires/issues/new?template=bug.yml).
+- **Suggest a change**: read [CONTRIBUTING.md](CONTRIBUTING.md). There is nothing to install.
+
+## Where to change what
+
+| What you want to change | Folder | What is inside |
+|---|---|---|
+| Gameplay and balance | [`gameplay/`](gameplay/) | costs, damage, speeds, ages, technologies |
+| Units and buildings | [`units/`](units/) | animal behaviour, farms, relics, monks, combat, garrisons |
+| Movement (pathing) | [`movement/`](movement/) | paths and formations |
+| Opponent (AI) | [`ai/`](ai/) | what the computer does |
+| Maps | [`maps/`](maps/) | terrain, river, resources, starting walls |
+| Graphics (assets) | [`graphics/`](graphics/) | images and drawing |
+| Animations and effects | [`animations/`](animations/) | unit movements |
+| Music and sound design | [`sounds/`](sounds/) | sound effects, voices, music |
+| Interface (UI) | [`ui/`](ui/) | bottom bar, menus, help, home page |
+| Controls and orders | [`controls/`](controls/) | mouse, keyboard, camera, groups |
+| Multiplayer | [`multiplayer/`](multiplayer/) | online games, lobbies, friends |
+| Translations | [`translations/`](translations/) | other languages |
+
+Each folder has a short explanation. `order.json` lists the code files in the order they are loaded. The names of variables and functions, and of most image and sound files, are in French; the comments are in English.
+
+## Build the game
+
+With [Node.js](https://nodejs.org): run `node build.mjs`, then open `dist/index.html`.
+
+## Not there yet
+
+Online multiplayer does not exist yet: it needs a server. Profiles and friends are only saved on your own computer.
+
+## Credits and licences
+
+Models, animations, textures, icons, sounds and music: © [Wildfire Games](http://www.wildfiregames.com/) (0 A.D.), [CC BY-SA 3.0](http://creativecommons.org/licenses/by-sa/3.0/), converted and recoloured for this game. These derived files stay under the same licence.
+
+No licence has been chosen for the code yet.

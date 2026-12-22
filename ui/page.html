@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Ashes Empires</title>
+<style>%%STYLE%%</style></head><body>
+<canvas id="c"></canvas>
+<div id="haut" class="argile"></div><div id="msg"></div>
+<div id="bas" class="argile"><canvas id="mini" width="270" height="135"></canvas><canvas id="portrait" width="240" height="260"></canvas><div id="info"></div><div id="actions"></div></div><div id="score" class="argile"></div><div id="grps"></div><div id="prod"></div><div id="bulle" class="argile"></div>
+<button id="sonb" title="Music and sound (M: mute)" onclick="reglSon()">♪</button><div id="sonp" class="argile"><label>Music<input type="range" min="0" max="100" id="volm"></label><label>Effects<input type="range" min="0" max="100" id="vole"></label><button onclick="coupe()">Mute / unmute (M)</button></div>
+<div id="ecran"></div>
+<!-- Models, textures, icons, sounds and music: Wildfire Games (0 A.D.), http://www.wildfiregames.com/ , CC BY-SA 3.0 http://creativecommons.org/licenses/by-sa/3.0/ -->
+<script>
+/* Log: loaded before the game, so it keeps working even if the game crashes. No folder path or nickname is written to it. */
+window.JOURNAL=(()=>{
+const CLE='ashes-journal',L=[],T0=performance.now();let avant=null,partie=null,img=0,tImg=0,tEtat=0,der=0,ec=0;
+try{avant=JSON.parse(localStorage.getItem(CLE))}catch(_){}
+// paths contain the Windows account name: only the file name is kept
+const net=x=>String(x).replace(/(?:file|https?|blob):\/{2,3}[^\s)]*?\/([^\/\s):]*)(?=:\d|[\s)]|$)/g,'$1').replace(/[A-Z]:[\\/](?:[^\s\\/]+[\\/])*/g,'').slice(0,1400);
+const garde=(fini,fort)=>{const t=Date.now();if(!fort&&t-ec<3000)return;ec=t;try{localStorage.setItem(CLE,JSON.stringify({l:L.slice(-120),fini,quand:new Date().toLocaleString('en-GB')}))}catch(_){}};
+const heure=()=>{const s=(performance.now()-T0)/1000;return`${s/60|0}:${String(s%60|0).padStart(2,'0')}`};
+function note(type,texte){texte=net(texte);const d=L[L.length-1];if(d&&d.type===type&&d.texte===texte)d.n++;else{L.push({t:heure(),type,texte,n:1});if(L.length>400)L.splice(20,1)}garde(false,type==='ERROR')}
+const jeu=()=>{try{return S}catch(_){return null}};
+function etat(){const s=jeu();if(!s)return'no game in progress';const c=q=>{const n={};for(const e of s.ents)if((e.eq||0)===q)n[e.type]=(n[e.type]||0)+1;return Object.entries(n).map(([k,v])=>k+' '+v).join(', ')};
+ return`game ${s.t/60|0} min ${s.t%60|0} s · map ${s.map?'Arena':'River'} · difficulty ${s.diff} · ages ${s.age} · resources ${JSON.stringify(s.r)}\n  Tessari: ${c(0)}\n  Okhran: ${c(1)}`}
+function gpu(){try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return'no WebGL 2';const e=g.getExtension('WEBGL_debug_renderer_info'),r=g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER);g.getExtension('WEBGL_lose_context')?.loseContext();return r}catch(_){return'unknown'}}
+function texte(){let v='?',e='';try{v=VERSION}catch(_){}try{e=etat()}catch(x){e='state unreadable: '+x.message}
+ const li=l=>l.map(x=>`[${x.t}] ${x.type} ${x.texte}${x.n>1?` (× ${x.n})`:''}`).join('\n');
+ return`ASHES EMPIRES, log\nVersion: ${v}\nDate: ${new Date().toLocaleString('en-GB')}\nBrowser: ${navigator.userAgent}\nGraphics card: ${gpu()}\nWindow: ${innerWidth} × ${innerHeight}, scale ${devicePixelRatio}\nErrors: ${L.filter(x=>x.type==='ERROR').reduce((a,x)=>a+x.n,0)}\n\nSTATE\n${e}\n\nEVENTS\n${li(L)}\n${avant&&avant.l?`\nPREVIOUS SESSION (${avant.quand}, ${avant.fini?'closed normally':'STOPPED ABRUPTLY'})\n${li(avant.l)}\n`:''}`}
+let minuteur=0;
+function dire(m,reste){let b=document.getElementById('jrn');if(!b){b=document.createElement('div');b.id='jrn';b.setAttribute('role','status');b.innerHTML='<span></span><button data-j="fichier">Save the log</button><button data-j="copier">Copy</button><button data-j="fermer" aria-label="Close">✕</button>';
+  for(const t of['mousedown','mouseup','click','pointerdown','contextmenu'])b.addEventListener(t,e=>e.stopPropagation());
+  b.addEventListener('click',e=>{const a=e.target.dataset.j;if(a==='fichier')fichier();else if(a==='copier')copier();else if(a==='fermer')b.remove()});document.body.append(b)}
+ b.firstChild.textContent=m;clearTimeout(minuteur);if(!reste)minuteur=setTimeout(()=>b.remove(),9000)}
+async function fichier(){const t=texte(),d=new Date(),z=n=>String(n).padStart(2,'0'),nom=`Ashes Empires - log ${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}h${z(d.getMinutes())}.txt`;
+ if(window.showSaveFilePicker)try{const h=await showSaveFilePicker({suggestedName:nom,startIn:'desktop',types:[{description:'Log',accept:{'text/plain':['.txt']}}]}),w=await h.createWritable();await w.write(t);await w.close();return dire('Log saved: '+h.name)}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+t],{type:'text/plain'}));a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);dire('Log saved in Downloads: '+nom)}
+function copier(){navigator.clipboard.writeText(texte()).then(()=>dire('Log copied: paste it into a message.'),()=>dire('Copy blocked by the browser: save the file instead.'))}
+function erreur(e,ou){note('ERROR',(ou?ou+': ':'')+(e&&e.stack||e&&e.message||e));if(document.body)dire('The game ran into an error.',true)}
+addEventListener('error',e=>{if(e.message)erreur(e.error||e.message+' line '+e.lineno)});
+addEventListener('unhandledrejection',e=>erreur(e.reason,'promise'));
+addEventListener('pagehide',()=>garde(true,true));
+addEventListener('webglcontextlost',()=>note('WARNING','3D display lost'),true);
+addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();fichier()}});
+// called every frame: start and end of games, freezes, smoothness, state every 30 s
+function image(t){const s=jeu(),ms=t-der;if(der&&ms>1000&&!document.hidden)note('WARNING',`frame stuck for ${(ms/1000).toFixed(1)} s`);der=t;img++;
+ if(s!==partie){partie=s;note('GAME',s?'start: '+etat():'back to the home page')}
+ if(s&&s.fin&&!s.jfin){s.jfin=1;note('GAME',s.fin==='victoire'?'victory':'defeat')}
+ if(t-tEtat>30000){if(tEtat&&s&&!document.hidden)note('STATE',`${Math.round(img*1000/(t-tImg))} frames/s · ${etat()}`);tEtat=tImg=t;img=0}}
+document.addEventListener('visibilitychange',()=>{der=0});
+note('OPENED','page loaded');garde(false,true);
+return{note,erreur,image,fichier,copier,texte}})();
+</script>
+<script type="application/json" id="assets">%%ASSETS%%</script>
+<script>%%GAME%%</script></body></html>

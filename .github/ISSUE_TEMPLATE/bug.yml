@@ -1,0 +1,37 @@
+name: Report a bug
+description: Something does not work in the game
+title: "Bug: "
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: {label: "What happens?", placeholder: "My ram walks through the wall"}
+    validations: {required: true}
+  - type: textarea
+    id: repro
+    attributes: {label: "How can we make it happen again?", placeholder: "Arena map, 3 rams, right-click on the gate"}
+    validations: {required: true}
+  - type: dropdown
+    id: category
+    attributes:
+      label: Part of the game
+      options:
+        - "Gameplay and balance"
+        - "Units and buildings"
+        - "Controls and orders"
+        - "Movement (pathing)"
+        - "Opponent (AI)"
+        - "Maps"
+        - "Graphics (assets)"
+        - "Animations and effects"
+        - "Music and sound design"
+        - "Interface (UI)"
+        - "Multiplayer"
+        - "Translations"
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Version and browser, placeholder: v15 · Chrome}
+  - type: textarea
+    id: log
+    attributes: {label: Log and screenshot, description: "Press F9 in the game to save the log, then drop the file here, with a screenshot if you have one"}
