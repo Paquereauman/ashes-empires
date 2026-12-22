@@ -1,0 +1,15 @@
+# A tag such as v16 or v17 creates the downloadable release.
+name: Release
+on:
+  push: {tags: ["v*"]}
+permissions: {contents: write}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: node build.mjs && mv dist/index.html Ashes-Empires.html
+      - run: gh release create "$GITHUB_REF_NAME" Ashes-Empires.html --verify-tag --generate-notes
+        env: {GH_TOKEN: "${{ github.token }}"}

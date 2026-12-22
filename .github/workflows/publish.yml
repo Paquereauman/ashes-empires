@@ -1,0 +1,54 @@
+# Puts the game and the trials online. Never runs the code of a suggestion: it only copies the built page.
+name: Publish
+on:
+  workflow_run: {workflows: [Build], types: [completed]}
+  pull_request_target: {types: [closed]}
+permissions: {contents: write, pull-requests: write, actions: read}
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  pages:
+    if: github.event_name == 'pull_request_target' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - id: target
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const {target} = require('./.github/scripts/votes.js');
+            await target({github, context, core});
+      - if: steps.target.outputs.folder && steps.target.outputs.action == 'publish'
+        uses: actions/download-artifact@v4
+        with: {name: game, path: /tmp/game, run-id: "${{ github.event.workflow_run.id }}", github-token: "${{ github.token }}"}
+      - if: steps.target.outputs.folder
+        env:
+          FOLDER: ${{ steps.target.outputs.folder }}
+          ACTION: ${{ steps.target.outputs.action }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch origin gh-pages:gh-pages 2>/dev/null || true
+          mkdir /tmp/site
+          if git rev-parse -q --verify gh-pages >/dev/null; then git archive gh-pages | tar -x -C /tmp/site; fi
+          if [ "$ACTION" = remove ]; then rm -rf "/tmp/site/$FOLDER"; else
+            f=/tmp/game/index.html
+            [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %s "$f")" -lt 60000000 ]
+            mkdir -p "/tmp/site/$FOLDER"; cp "$f" "/tmp/site/$FOLDER/index.html"
+          fi
+          touch /tmp/site/.nojekyll
+          cd /tmp/site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Game site"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY.git" gh-pages
+        shell: bash
+      - if: steps.target.outputs.number && steps.target.outputs.action == 'publish'
+        uses: actions/github-script@v7
+        env: {NUMBER: "${{ steps.target.outputs.number }}"}
+        with:
+          script: |
+            const {link} = require('./.github/scripts/votes.js');
+            await link({github, context, numero: +process.env.NUMBER});

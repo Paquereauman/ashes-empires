@@ -1,0 +1,18 @@
+# Checks the suggestions, then closes the votes after 5 days. Only reads text, never the suggested code.
+name: Votes
+on:
+  pull_request_target: {types: [opened, edited, reopened, synchronize]}
+  schedule: [{cron: "17 * * * *"}]
+  workflow_dispatch:
+permissions: {contents: read, issues: write, pull-requests: write}
+jobs:
+  votes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const {check, close} = require('./.github/scripts/votes.js');
+            if (context.payload.pull_request) await check({github, context}); else await close({github, context});
