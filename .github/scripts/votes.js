@@ -20,54 +20,64 @@ function lire(corps) {
   return { cat: cats[0], manque };
 }
 
-async function check({ github, context }) {
-  const repo = context.repo, pr = context.payload.pull_request, n = pr.number, noms = pr.labels.map(l => l.name);
-  if (context.payload.action === 'synchronize') {
-    if (noms.includes('vote') || noms.includes('ready-for-review')) {
-      await github.rest.issues.addLabels({ ...repo, issue_number: n, labels: ['changed-since-vote'] });
-      await dire(github, repo, n, 'modif', '⚠️ The files have changed since the vote opened: please review them again before approving.');
-    }
-    return;
-  }
-  if (noms.includes('ready-for-review')) return;
-  const { cat, manque } = lire(pr.body);
-  if (manque.length) {
-    await retirer(github, repo, n, 'vote');
-    await github.rest.issues.addLabels({ ...repo, issue_number: n, labels: ['needs-info'] });
-    return dire(github, repo, n, 'etat', `Missing: ${manque.join(', ')}. Edit your first message and the vote will open by itself.`);
-  }
-  await retirer(github, repo, n, 'needs-info');
-  for (const l of noms) if (l.startsWith('cat:') && l !== `cat:${cat}`) await retirer(github, repo, n, l);
-  await github.rest.issues.addLabels({ ...repo, issue_number: n, labels: ['vote', `cat:${cat}`] });
-  const fin = new Date(new Date(pr.created_at).getTime() + JOURS * 864e5).toISOString().slice(0, 16).replace('T', ' at ');
-  await dire(github, repo, n, 'etat', `🗳️ **Vote open** until ${fin} (UTC). Add 👍 or 👎 to the first message.`);
+// Goes through every open suggestion: asks for what is missing, opens the vote, closes it after 5 days.
+// The state lives in the robot's own comment: <!-- end:date --> and <!-- sha:commit --> .
+async function sweep({ github, context, now = Date.now() }) {
+  const repo = context.repo;
+  for (const pr of await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', per_page: 100 }))
+    await one(github, repo, pr, now).catch(e => { console.error(`#${pr.number}`, e); process.exitCode = 1; });
 }
 
-async function close({ github, context }) {
-  const repo = context.repo;
-  const l = await github.paginate(github.rest.issues.listForRepo, { ...repo, state: 'open', labels: 'vote', per_page: 100 });
-  for (const i of l) {
-    if (!i.pull_request || Date.now() - new Date(i.created_at) < JOURS * 864e5) continue;
-    const r = await github.paginate(github.rest.reactions.listForIssue, { ...repo, issue_number: i.number, per_page: 100 });
-    // not the author, not bots, not people who added both
-    const de = c => new Set(r.filter(x => x.content === c && x.user && x.user.type !== 'Bot' && x.user.id !== i.user.id).map(x => x.user.id));
-    const a = de('+1'), b = de('-1'), pour = [...a].filter(x => !b.has(x)).length, contre = [...b].filter(x => !a.has(x)).length, tot = pour + contre;
-    await dire(github, repo, i.number, 'etat', `🗳️ **Vote closed**: ${tot ? `${Math.round(pour / tot * 100)}% in favour (${pour} 👍, ${contre} 👎)` : 'no votes'}. An admin will now decide.`);
-    await github.rest.issues.addLabels({ ...repo, issue_number: i.number, labels: ['ready-for-review'] });
-    await retirer(github, repo, i.number, 'vote');
+async function one(github, repo, pr, now) {
+  const n = pr.number, noms = pr.labels.map(l => l.name), sha = pr.head.sha;
+  const label = (...labels) => github.rest.issues.addLabels({ ...repo, issue_number: n, labels });
+  const coms = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: n, per_page: 100 });
+  const lu = sujet => (coms.find(c => c.user.type === 'Bot' && c.body.startsWith(`${MARQUE}${sujet} -->`)) || { body: '' }).body;
+  const etat = lu('etat'), fin = Date.parse((/<!-- end:(\S+) -->/.exec(etat) || [])[1]), vu = (/<!-- sha:(\w+) -->/.exec(etat) || [])[1];
+  const suivi = (f, h) => `\n<!-- end:${new Date(f).toISOString()} -->\n<!-- sha:${h} -->`;
+
+  if (vu && vu !== sha && !lu('modif').includes(sha.slice(0, 7))) {
+    await label('changed-since-vote');
+    await dire(github, repo, n, 'modif', `⚠️ The files have changed since the vote opened (now ${sha.slice(0, 7)}): please review them again before approving.`);
   }
+  if (noms.includes('ready-for-review')) return;
+
+  const { cat, manque } = lire(pr.body);
+  if (manque.length) {
+    if (noms.includes('vote')) await retirer(github, repo, n, 'vote');
+    if (!noms.includes('needs-info')) await label('needs-info');
+    return dire(github, repo, n, 'etat', `Missing: ${manque.join(', ')}. Edit your first message and the vote will open by itself, within an hour or so.`);
+  }
+  if (noms.includes('needs-info')) await retirer(github, repo, n, 'needs-info');
+  for (const l of noms) if (l.startsWith('cat:') && l !== `cat:${cat}`) await retirer(github, repo, n, l);
+  if (!noms.includes(`cat:${cat}`)) await label(`cat:${cat}`);
+
+  if (!noms.includes('vote') || !fin) {
+    const f = now + JOURS * 864e5;
+    await dire(github, repo, n, 'etat', `🗳️ **Vote open** until ${new Date(f).toISOString().slice(0, 16).replace('T', ' at ')} (UTC). Add 👍 or 👎 to the first message.${suivi(f, sha)}`);
+    return label('vote');
+  }
+  if (now < fin) return;
+  const r = await github.paginate(github.rest.reactions.listForIssue, { ...repo, issue_number: n, per_page: 100 });
+  // not the author, not bots, not people who added both
+  const de = c => new Set(r.filter(x => x.content === c && x.user && x.user.type !== 'Bot' && x.user.id !== pr.user.id).map(x => x.user.id));
+  const a = de('+1'), b = de('-1'), pour = [...a].filter(x => !b.has(x)).length, contre = [...b].filter(x => !a.has(x)).length, tot = pour + contre;
+  await dire(github, repo, n, 'etat', `🗳️ **Vote closed**: ${tot ? `${Math.round(pour / tot * 100)}% in favour (${pour} 👍, ${contre} 👎)` : 'no votes'}. An admin will now decide.${suivi(fin, vu)}`);
+  await label('ready-for-review');
+  await retirer(github, repo, n, 'vote');
 }
 
 // where the built page goes: "." for the game, "trials/N" for a suggestion
 async function target({ github, context, core }) {
   const repo = context.repo, poser = (dossier, action, numero) => { core.setOutput('folder', dossier); core.setOutput('action', action); if (numero) core.setOutput('number', numero); };
-  if (context.payload.pull_request) return poser(`trials/${context.payload.pull_request.number}`, 'remove');
+  const prs = await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', per_page: 100 });
+  core.setOutput('open', prs.map(p => p.number).join(' ')); // the trials of all other suggestions are removed
   const w = context.payload.workflow_run;
+  if (!w || w.conclusion !== 'success') return;
   if (w.event === 'push') { if (w.head_branch === 'main' && w.head_repository.full_name === `${repo.owner}/${repo.repo}`) poser('.', 'publish'); return; }
   if (w.event !== 'pull_request') return;
-  const prs = await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', per_page: 100 });
   const pr = prs.find(p => p.head.sha === w.head_sha && p.head.repo && p.head.repo.id === w.head_repository.id);
   if (pr) poser(`trials/${pr.number}`, 'publish', pr.number);
 }
 const link = ({ github, context, numero }) => dire(github, context.repo, numero, 'essai', `🎮 **[Play this suggestion](https://${context.repo.owner.toLowerCase()}.github.io/${context.repo.repo}/trials/${numero}/)** (online one or two minutes after this message)`);
-module.exports = { check, close, target, link, lire };
+module.exports = { sweep, target, link, lire };

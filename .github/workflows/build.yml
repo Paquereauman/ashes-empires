@@ -1,7 +1,7 @@
 # Builds every suggestion. No secrets here: the code can come from anyone.
 name: Build
 on:
-  pull_request:
+  pull_request: {types: [opened, edited, reopened, synchronize]}
   push: {branches: [main]}
 permissions: {contents: read}
 jobs:
