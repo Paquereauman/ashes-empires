@@ -27,7 +27,7 @@ function bytes(v) { if (typeof v !== 'string' || !/^[A-Za-z0-9+/]*={0,2}$/.test(
 export function check(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Refused('Invalid report.');
   if (!Object.hasOwn(CATS, d.cat)) throw new Refused('Choose a part of the game.');
-  const r = { cat: d.cat, what: text(d.what, 3000), fix: text(d.fix, 3000), how: text(d.how, 2000), nick: text(d.nick, 20).replace(/\n/g, ' '), source: text(d.source, 300).replace(/\n/g, ' '), version: text(d.version, 80).replace(/\n/g, ' '), log: text(d.log, 60000), files: [], shot: null, clip: null };
+  const r = { cat: d.cat, what: text(d.what, 3000), fix: text(d.fix, 3000), how: text(d.how, 2000), nick: text(d.nick, 20).replace(/\n/g, ' '), source: text(d.source, 300).replace(/\n/g, ' '), version: text(d.version, 80).replace(/\n/g, ' '), sub: typeof d.sub === 'string' && /^[a-z0-9-]{1,20}$/.test(d.sub) ? d.sub : '', face: typeof d.face === 'string' && /^[0-9a-f]{24}$/.test(d.face) ? d.face : '', log: text(d.log, 60000), files: [], shot: null, clip: null };
   if (r.what.length < 10) throw new Refused('Describe the problem in a few words first.');
   if (d.shot) { r.shot = bytes(d.shot); if (r.shot.length > MAX_SHOT || r.shot[0] !== 0xff || r.shot[1] !== 0xd8) throw new Refused('The picture is not valid.'); }
   if (d.clip) { r.clip = bytes(d.clip); if (r.clip.length > MAX_CLIP || !(r.clip.readUInt32BE(0) === 0x1a45dfa3 || r.clip.toString('latin1', 4, 8) === 'ftyp')) throw new Refused('The video is not valid.'); }
@@ -112,13 +112,13 @@ export function relay({ inbox, pub, admins, token, api = 'https://api.github.com
     if (!await approved(n, want)) { await gh('DELETE', `/repos/${inbox}/issues/${n}/labels/${want}`); return say('Only an admin of the game can approve a report.'); }
     const id = (/^<!-- report:(\d{4}-\d\d-\d\d-[0-9a-f]{8}) -->/.exec(issue.body || '') || [])[1];
     if (!id) throw new Error('no report number in the issue');
-    const dir = `reports/${id}`, r = JSON.parse(await read(`${dir}/report.json`)), by = safe(r.nick) || 'a player', mark = `<!-- report:${id} -->`;
+    const dir = `reports/${id}`, r = JSON.parse(await read(`${dir}/report.json`)), by = safe(r.nick) || 'a player', mark = `<!-- report:${id} -->`, fm = r.face ? `<!-- face:${r.face} -->\n` : '', bm = `<!-- by:${encodeURIComponent(r.nick || 'a player')} -->\n`;
     let shot = '';
     if (r.shot) { await push(pub, 'report-pictures', [{ path: `${id}.jpg`, data: await read(`${dir}/screenshot.jpg`) }], `Picture ${id}`); shot = `\n\n![Screenshot](https://raw.githubusercontent.com/${pub}/report-pictures/${id}.jpg)`; }
     if (r.clip) { const c = `${id}.${r.clip.split('.').pop()}`; if (!await already('all', mark, !!r.files.length)) await push(pub, 'report-pictures', [{ path: c, data: await read(`${dir}/${r.clip}`) }], `Video ${id}`); shot += `\n\n[Video, 5 seconds](https://github.com/${pub}/raw/report-pictures/${c})`; }
     let made;
     if (!r.files.length) {
-      made = await already('all', mark, false) || await gh('POST', `/repos/${pub}/issues`, { title: `${r.cat === 'bugs' ? 'Bug' : 'Report'}: ${title(r.what)}`, labels: [...(r.cat === 'bugs' ? ['bug'] : []), `cat:${r.cat}`], body: `${mark}\nSent from the game by **${by}** · ${safe(r.version)}${shot}\n\n### What happens\n${quote(r.what)}${r.fix ? `\n\n### How to fix it\n${quote(r.fix)}` : ''}${r.how ? `\n\n### How to see it\n${quote(r.how)}` : ''}` });
+      made = await already('all', mark, false) || await gh('POST', `/repos/${pub}/issues`, { title: `${r.cat === 'bugs' ? 'Bug' : 'Report'}: ${title(r.what)}`, labels: [...(r.cat === 'bugs' ? ['bug'] : []), `cat:${r.cat}`, ...(r.sub ? [`sub:${r.sub}`] : [])], body: `${mark}\n${fm}${bm}Sent from the game by **${by}** · ${safe(r.version)}${shot}\n\n### What happens\n${quote(r.what)}${r.fix ? `\n\n### How to fix it\n${quote(r.fix)}` : ''}${r.how ? `\n\n### How to see it\n${quote(r.how)}` : ''}` });
     } else {
       const branch = `player/${id}`, base = await started(r.version) || await head(pub, 'main');
       made = await already('all', mark, true);
@@ -132,9 +132,10 @@ export function relay({ inbox, pub, admins, token, api = 'https://api.github.com
         const sha = await commit(pub, base, put, `Suggestion ${id}`);
         if (await head(pub, branch)) await gh('PATCH', `/repos/${pub}/git/refs/heads/${branch}`, { sha, force: true }); else await gh('POST', `/repos/${pub}/git/refs`, { ref: `refs/heads/${branch}`, sha });
         const files = [repl.length && `Replaces: ${repl.map(p => `\`${p}\``).join(', ')}`, said.length && `New voice lines, played at random with the others: ${said.map(p => `\`${p}\``).join(', ')}`, add.length && `New, not used by the game yet (an admin has to connect them): ${add.map(p => `\`${p}\``).join(', ')}`].filter(Boolean).join('\n\n');
-        made = await gh('POST', `/repos/${pub}/pulls`, { title: title(r.what), head: branch, base: 'main', body: `${mark}\n<!-- by:${encodeURIComponent(r.nick || 'a player')} -->\nSent from the game by **${by}** · ${safe(r.version)}${shot}\n\n## Category\n- [x] ${CATS[r.cat]} <!-- cat:${r.cat} -->\n\n## Description\n${quote(r.what)}\n\n${files}\n\n## Why it helps\n${r.fix ? quote(r.fix) : 'It fixes the problem described above.'}\n\n## How to test\n${r.how ? quote(r.how) : 'Open the trial link and look at the point described above.'}\n\n## Source of images and sounds\n${safe(r.source)}\n` });
+        made = await gh('POST', `/repos/${pub}/pulls`, { title: title(r.what), head: branch, base: 'main', body: `${mark}\n${fm}${bm}Sent from the game by **${by}** · ${safe(r.version)}${shot}\n\n## Category\n- [x] ${CATS[r.cat]} <!-- cat:${r.cat} -->\n\n## Description\n${quote(r.what)}\n\n${files}\n\n## Why it helps\n${r.fix ? quote(r.fix) : 'It fixes the problem described above.'}\n\n## How to test\n${r.how ? quote(r.how) : 'Open the trial link and look at the point described above.'}\n\n## Source of images and sounds\n${safe(r.source)}\n` });
       }
     }
+    if (r.sub && !(made.labels || []).some(l => (l.name || l) === `sub:${r.sub}`)) await gh('POST', `/repos/${pub}/issues/${made.number}/labels`, { labels: [`sub:${r.sub}`] });
     if (want === 'merge' && r.files.length) {
       const stop = async why => { await say(`Not put in the game: ${why}\n\n${made.html_url}`); await gh('DELETE', `/repos/${inbox}/issues/${n}/labels/merge`); };
       // only this relay writes on player/... branches: what the admin accepted is what is merged
@@ -172,14 +173,16 @@ export function relay({ inbox, pub, admins, token, api = 'https://api.github.com
   const merge = at => gh('PUT', `/repos/${pub}/pulls/${at.number}/merge`, { sha: at.head.sha, merge_method: 'squash' });
 
   // ---- missions: "I'll take it" without a GitHub account
-  const take = (n, nick) => inTurn(async () => {
+  const holders = new Map();
+  const take = (n, nick, face = '') => inTurn(async () => {
     let i; try { i = await gh('GET', `/repos/${pub}/issues/${n}`); } catch (e) { if (e.status === 404) throw new Refused('This mission does not exist.'); throw e; }
     const l = i.labels.map(l => l.name || l);
     if (i.state !== 'open' || !l.includes('mission')) throw new Refused('This mission is over.');
     if (l.includes('taken')) throw new Refused('Someone has just taken this mission.', 409);
     await gh('POST', `/repos/${pub}/issues/${n}/labels`, { labels: ['taken'] });
     await gh('POST', `/repos/${pub}/issues/${n}/comments`, { body: `<!-- taken:${new Date(now()).toISOString()} -->\nTaken by **${safe(nick)}** from the game, for 3 days.` });
-    return { ok: true };
+    holders.set(n, { nick, face: face || '' });
+    return changed({ ok: true });
   });
 
   // ---- public list for the Contribute page: read here once a minute for everyone, GitHub refuses many anonymous visits
@@ -188,13 +191,13 @@ export function relay({ inbox, pub, admins, token, api = 'https://api.github.com
     if (seen && now() - seenAt < 60000) return seen;
     return seeing ||= (async () => {
       const [all, pulls, runs] = await Promise.all([gh('GET', `/repos/${pub}/issues?state=open&per_page=100`), gh('GET', `/repos/${pub}/pulls?state=open&per_page=100`), gh('GET', `/repos/${pub}/actions/runs?event=pull_request&per_page=100`)]);
-      const who = i => { const m = /<!-- by:([^ ]+) -->/.exec(i.body || ''); try { if (m) return decodeURIComponent(m[1]).slice(0, 20); } catch {} return (i.user && i.user.login) || ''; };
+      const info = i => { const b = i.body || '', ok = b.startsWith('<!-- report:'), m = ok && /<!-- by:([^ ]+) -->/.exec(b), f = ok && /<!-- face:([0-9a-f]{24}) -->/.exec(b); let who = ''; try { if (m) who = decodeURIComponent(m[1]).slice(0, 20); } catch {} return { who: who || (i.user && i.user.login) || '', face: f ? f[1] : '' }; };
       const items = all.map(i => {
-        const l = i.labels.map(l => l.name || l), p = pulls.find(p => p.number === i.number), o = { n: i.number, title: i.title, body: (i.body || '').slice(0, 6000), cat: (l.find(x => x.startsWith('cat:')) || '').slice(4) || /^- \[[xX]\].*<!-- cat:([a-z]+) -->/m.exec(i.body || '')?.[1] || '', by: who(i), t: i.created_at, task: l.includes('mission') && admins.some(a => a.toLowerCase() === String(i.user && i.user.login).toLowerCase()), taken: l.includes('taken') };
-        if (!i.pull_request && !p) return o;
-        if (!p) return null;
-        const w = runs.workflow_runs.find(w => w.name === 'Build' && w.head_sha === p.head.sha), r = i.reactions || {};
-        return { ...o, release: true, sha: p.head.sha, vote: l.includes('vote'), up: r['+1'] || 0, down: r['-1'] || 0, check: !w || w.status !== 'completed' ? 'wait' : w.conclusion };
+        const l = i.labels.map(l => l.name || l), pu = pulls.find(p => p.number === i.number), f = info(i), o = { n: i.number, title: i.title, body: (i.body || '').slice(0, 6000), cat: (l.find(x => x.startsWith('cat:')) || '').slice(4) || /^- \[[xX]\].*<!-- cat:([a-z]+) -->/m.exec(i.body || '')?.[1] || '', sub: (l.find(x => x.startsWith('sub:')) || '').slice(4), p: l.reduce((a, x) => /^p[1-3]$/.test(x) ? +x.slice(1) : a, 0), face: f.face, by: f.who, t: i.created_at, task: l.includes('mission') && admins.some(a => a.toLowerCase() === String(i.user && i.user.login).toLowerCase()), taken: l.includes('taken'), holder: holders.get(i.number) || null };
+        if (!i.pull_request && !pu) return o;
+        if (!pu) return null;
+        const w = runs.workflow_runs.find(w => w.name === 'Build' && w.head_sha === pu.head.sha), r = i.reactions || {};
+        return { ...o, release: true, sha: pu.head.sha, vote: l.includes('vote'), up: r['+1'] || 0, down: r['-1'] || 0, check: !w || w.status !== 'completed' ? 'wait' : w.conclusion };
       }).filter(Boolean);
       seen = { items }; seenAt = now(); return seen;
     })().finally(() => { seeing = null; });
@@ -239,6 +242,13 @@ export function relay({ inbox, pub, admins, token, api = 'https://api.github.com
     async drop({ n }) {
       if (!Number.isSafeInteger(n)) throw new Refused('Unknown suggestion.');
       await gh('PATCH', `/repos/${pub}/pulls/${n}`, { state: 'closed' }); return changed({ ok: true });
+    },
+    async rank({ n, p }) {
+      if (!Number.isSafeInteger(n) || ![0, 1, 2, 3].includes(p)) throw new Refused('Unknown order.');
+      let i; try { i = await gh('GET', `/repos/${pub}/issues/${n}`); } catch (e) { if (e.status === 404) throw new Refused('Unknown ticket.'); throw e; }
+      for (const l of (i.labels || []).map(l => l.name || l).filter(l => /^p[1-3]$/.test(l))) await gh('DELETE', `/repos/${pub}/issues/${n}/labels/${l}`);
+      if (p > 0) await gh('POST', `/repos/${pub}/issues/${n}/labels`, { labels: [`p${p}`] });
+      return changed({ ok: true });
     },
   };
   // after an interruption, do not publish the same report twice
@@ -292,9 +302,34 @@ export function chat(file, { keep = 5000, now = Date.now } = {}) {
   const add = o => fs.appendFileSync(file, '\n' + JSON.stringify(o));
   return {
     // the newest messages, or those before a given one
-    read: (before = Infinity, n = 60) => { const p = l.filter(m => m.id < before); return { messages: p.slice(-n), more: p.length > n }; },
-    say(t, nick, boss) { const m = { id: ++last, t: now(), nick, text: t, ...(boss && { admin: 1 }) }; add(m); l.push(m); if (l.length > keep) l.shift(); return m; },
+    read: (before = Infinity, n = 60, on) => { const p = l.filter(m => m.id < before && (on === undefined || m.on === on)); return { messages: p.slice(-n), more: p.length > n }; },
+    say(t, nick, boss, { on, face } = {}) { const m = { id: ++last, t: now(), nick, text: t, ...(boss && { admin: 1 }), ...(on !== undefined && { on }), ...(face && { face }) }; add(m); l.push(m); if (l.length > keep) l.shift(); return m; },
     remove(id) { if (!l.some(m => m.id === id)) return; add({ del: id }); l = l.filter(m => m.id !== id); },
+    counts() { const c = {}; for (const m of l) if (m.on !== undefined) c[m.on] = (c[m.on] || 0) + 1; return c; },
+  };
+}
+
+// Pictures of the players: JPEG only, kept in a folder, an erased picture leaves an empty file that blocks it
+export function faces(dir) {
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  const file = id => `${dir}/${id}.jpg`;
+  return {
+    put(data) {
+      if (data.length > 20000 || data.length < 4 || data[0] !== 0xff || data[1] !== 0xd8 || data[2] !== 0xff || data[data.length - 2] !== 0xff || data[data.length - 1] !== 0xd9 || data.includes(Buffer.from('Exif'))) throw new Refused('The picture is not valid.');
+      const id = createHash('sha256').update(data).digest('hex').slice(0, 24), p = file(id);
+      if (fs.existsSync(p)) { if (fs.statSync(p).size === 0) throw new Refused('This picture was removed.'); return id; }
+      if (fs.readdirSync(dir).length >= 3000) throw new Refused('Too many pictures.');
+      fs.writeFileSync(p, data, { mode: 0o600 });
+      return id;
+    },
+    get(id) {
+      if (!/^[0-9a-f]{24}$/.test(id)) return null;
+      try { const b = fs.readFileSync(file(id)); return b.length ? b : null; } catch { return null; }
+    },
+    remove(id) {
+      if (!/^[0-9a-f]{24}$/.test(id)) return;
+      try { fs.writeFileSync(file(id), ''); } catch {}
+    },
   };
 }
 
@@ -304,7 +339,7 @@ export function limiter({ each = 5, all = 60, span = 36e5, now = Date.now } = {}
   return ip => { const t = now(); g = g.filter(x => t - x < span); for (const [k, l] of m) { const r = l.filter(x => t - x < span); r.length ? m.set(k, r) : m.delete(k); } const l = m.get(ip) || []; if (l.length >= each || g.length >= all) return false; m.set(ip, [...l, t]); g.push(t); return true; };
 }
 
-export function server(box, { allow = limiter(), knock = limiter({ each: 200, all: Infinity }), look = limiter({ each: 1200, all: 60000 }), talk = limiter({ each: 40, all: 600 }), takes = limiter({ each: 3, all: 40 }), wrong = limiter({ each: 10, all: 200 }), poll = limiter({ each: 60, all: 3000 }), room = null, votes = null, key = () => '', maxOpen = 8 } = {}) {
+export function server(box, { allow = limiter(), knock = limiter({ each: 200, all: Infinity }), look = limiter({ each: 1200, all: 60000 }), talk = limiter({ each: 40, all: 600 }), takes = limiter({ each: 3, all: 40 }), wrong = limiter({ each: 10, all: 200 }), poll = limiter({ each: 60, all: 3000 }), room = null, votes = null, notes = null, avatars = null, pics = limiter({ each: 6, all: 120 }), key = () => '', maxOpen = 8 } = {}) {
   const hash = t => createHash('sha256').update(String(t)).digest();
   // wrong keys are counted; too many and even the right one is refused for an hour
   const locked = new Map();
@@ -317,18 +352,26 @@ export function server(box, { allow = limiter(), knock = limiter({ each: 200, al
   }
   // everything but reports; undefined = it is a report
   async function other(d, ip) {
-    const b = boss(d.key, ip);
+    const b = boss(d.key, ip), faceOf = v => typeof v === 'string' && /^[0-9a-f]{24}$/.test(v) ? v : '';
     if (d.do === 'say') {
-      if (!room) throw new Refused('The discussion is closed.', 503);
+      const on = Number.isSafeInteger(d.on) && d.on >= 1 ? d.on : null, s = on ? notes : room;
+      if (!s) throw new Refused('The discussion is closed.', 503);
       const t = text(d.text, 500), nick = text(d.nick, 20).replace(/\n/g, ' ');
       if (!t || !nick) throw new Refused('Write a message and a nickname.');
       if (!b && !talk(ip)) throw new Refused('Too many messages: wait a little.', 429);
-      return room.say(t.replace(/\n{3,}/g, '\n\n'), nick, b);
+      const face = faceOf(d.face);
+      if (on && !(await box.board()).items.some(i => i.n === on)) throw new Refused('This page is closed.', 409);
+      return s.say(t.replace(/\n{3,}/g, '\n\n'), nick, b, on ? { on, face } : { face });
     }
     if (d.do === 'take') {
       const nick = text(d.nick, 20).replace(/\n/g, ' '); if (!Number.isSafeInteger(d.n) || d.n < 1 || !nick) throw new Refused('Choose a nickname first.');
       if (!takes(ip)) throw new Refused('You have taken several missions: finish one first.', 429);
-      return box.take(d.n, nick);
+      return box.take(d.n, nick, faceOf(d.face));
+    }
+    if (d.do === 'face') {
+      if (!avatars) throw new Refused('Pictures are not open yet.', 503);
+      if (!pics(ip)) throw new Refused('Too many pictures: wait a little.', 429);
+      return { id: avatars.put(bytes(d.data)) };
     }
     if (d.do === 'vote') {
       if (!votes) throw new Refused('Votes in the game are not open yet.', 503);
@@ -338,8 +381,9 @@ export function server(box, { allow = limiter(), knock = limiter({ each: 200, al
       return { ...votes.put(d.n, ip, d.v), mine: d.v };
     }
     if (!b) throw new Refused('Admins only.', 403);
-    if (d.do === 'hide' && room) { room.remove(d.id); return { ok: true }; }
-    if (!['list', 'file', 'mark', 'pull', 'drop'].includes(d.do)) throw new Refused('Unknown order.');
+    if (d.do === 'hide') { const s = d.on ? notes : room; if (!s) throw new Refused('The discussion is closed.', 503); s.remove(d.id); return { ok: true }; }
+    if (d.do === 'unface') { if (!avatars) throw new Refused('Pictures are not open yet.', 503); avatars.remove(d.id); return { ok: true }; }
+    if (!['list', 'file', 'mark', 'pull', 'drop', 'rank'].includes(d.do)) throw new Refused('Unknown order.');
     return box.admin[d.do](d);
   }
   let open = 0;
@@ -350,7 +394,33 @@ export function server(box, { allow = limiter(), knock = limiter({ each: 200, al
     if (req.method === 'POST' && open >= maxOpen) return end(503, { error: 'Many reports at once: try again in a minute.' });
     const ip = req.headers['x-real-ip'] || req.socket.remoteAddress; // the proxy always sets X-Real-IP
     if (req.method === 'GET') {
-      const q = new URL(req.url, 'http://x').searchParams; if (q.has('board')) { if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' }); try { const o = await box.board(); return end(200, votes ? { items: o.items.map(i => { if (!i.release) return i; const c = votes.count(i.n); return { ...i, up: i.up + c.up, down: i.down + c.down, mine: votes.mine(i.n, ip) }; }) } : o); } catch (e) { console.error(e.message); return end(502, { error: 'The list is not available. Try again later.' }); } }
+      const q = new URL(req.url, 'http://x').searchParams;
+      if (q.has('board')) {
+        if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
+        try {
+          const o = await box.board(), nc = notes ? notes.counts() : {};
+          return end(200, { items: o.items.map(i => {
+            const w = { ...i, notes: nc[i.n] || 0 };
+            if (!votes || !w.release) return w;
+            const c = votes.count(w.n);
+            return { ...w, up: w.up + c.up, down: w.down + c.down, mine: votes.mine(w.n, ip) };
+          }) });
+        } catch (e) { console.error(e.message); return end(502, { error: 'The list is not available. Try again later.' }); }
+      }
+      if (q.has('face')) {
+        if (!avatars) return end(404, { error: 'Unknown picture.' });
+        if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
+        const b = avatars.get(q.get('face') || ''); if (!b) return end(404, { error: 'Unknown picture.' });
+        if (res.headersSent || res.destroyed) return;
+        res.writeHead(200, { 'access-control-allow-origin': '*', 'content-type': 'image/jpeg', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'", 'cache-control': 'public, max-age=86400' });
+        return res.end(b);
+      }
+      if (q.has('notes')) {
+        if (!notes) return end(503, { error: 'The discussion is closed.' });
+        if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
+        const n = +q.get('notes'); if (!Number.isSafeInteger(n) || n < 1) return end(400, { error: 'Unknown page.' });
+        return end(200, notes.read(+q.get('before') || Infinity, 60, n));
+      }
       if (!q.has('chat')) return end(405, { error: 'Use the button in the game.' });
       if (!room) return end(503, { error: 'The discussion is closed.' }); if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
       return end(200, room.read(+q.get('before') || Infinity));
@@ -381,6 +451,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const box = relay({ inbox: E.INBOX, pub: E.PUBLIC, admins: E.ADMINS.split(',').map(a => a.trim()), token: fs.readFileSync(E.TOKEN_FILE, 'utf8').trim(), api: E.GITHUB_API });
   const key = () => { try { return fs.readFileSync(E.KEY_FILE, 'utf8').trim(); } catch { return ''; } };
   const votes = E.VOTES_FILE ? ballot(E.VOTES_FILE) : null;
-  server(box, { room: E.CHAT_FILE ? chat(E.CHAT_FILE) : null, votes, key }).listen(+E.PORT || 8097, '127.0.0.1', () => console.log('relay ready'));
+  const room = E.CHAT_FILE ? chat(E.CHAT_FILE) : null, notes = E.CHAT_FILE ? chat(E.CHAT_FILE + '.notes') : null, avatars = E.CHAT_FILE ? faces(E.CHAT_FILE + '.faces') : null;
+  server(box, { room, notes, avatars, votes, key }).listen(+E.PORT || 8097, '127.0.0.1', () => console.log('relay ready'));
   const turn = () => box.sweep().then(() => votes && box.tell(votes)).catch(e => console.error(e.message)).finally(() => setTimeout(turn, 60000)); turn();
 }

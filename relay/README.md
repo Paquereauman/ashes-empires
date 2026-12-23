@@ -7,7 +7,9 @@ Receives the messages sent from the game (F8), so that players do not need a Git
 3. An admin decides on the Admin page of the game (or with a label in the inbox): **approve** makes it public, **merge** also puts it in the game once the automatic check has passed, closing refuses it.
 4. Within a minute, the relay publishes it here: a bug report, or, if there are files, a suggestion with a trial link and a vote.
 
-It also keeps the general discussion, reserves tasks for 3 days, gives the list shown on the Contribute page, and counts the votes given in the game: one per address, addresses are never written, only a salted code that is erased when the release closes.
+It also keeps the general discussion and the comments on each task or release, reserves tasks for 3 days and remembers who took them, keeps small JPEG avatars, gives the list shown on the Contribute page (with sub-menu, priority and holder), and counts the votes given in the game: one per address, addresses are never written, only a salted code that is erased when the release closes.
+
+Reports may carry a sub-menu (`sub:<name>` label), a priority (`p1` to `p3`, changed by an admin) and an avatar id; the public ticket or suggestion keeps the avatar and author markers on the lines after the report marker. Avatars are JPEG only, without EXIF, 20 kB at most, 3000 files; an erased picture leaves an empty file and cannot be sent again. Only an admin hides a message or an image.
 
 Files can only replace files of the game folders. The build, the automations and the relay itself are out of reach; anything unknown goes to `suggestions/`. The game log is never published.
 
@@ -22,7 +24,7 @@ Node 22, no dependencies: `node relay/server.mjs`, behind an HTTPS proxy that se
 | `ADMINS` | GitHub names allowed to approve, separated by commas |
 | `TOKEN_FILE` | file holding a fine-grained token limited to these two repositories: contents, issues and pull requests, read and write, and actions, read |
 | `KEY_FILE` | file holding the admin key of the game (16 characters or more); without it the Admin page is closed |
-| `CHAT_FILE` | where the discussion is kept; without it the discussion is closed |
+| `CHAT_FILE` | where the discussion is kept; comments go in `.notes`, avatars in `.faces`; without it the discussion and pictures are closed |
 | `VOTES_FILE` | where the votes are kept; without it there are no votes in the game |
 | `PORT` | 8097 by default, local only |
 

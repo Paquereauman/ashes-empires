@@ -98,7 +98,9 @@ function ralliement(x,y,eq){const[X,Y]=iso(x,y),q=S.t*.7%1,c=COUL[eq];g.save();g
 /* Walls: segment, corner or tower according to neighbours */
 const lie=(x,y)=>{const b=dans(x,y)&&S.bloc[I(x,y)];return b&&(b.type==='mur'||b.type==='porte'||b.type==='tour')?1:0};
 const rac=b=>{const h=lie(b.x-1,b.y)+lie(b.x+1,b.y),v=lie(b.x,b.y-1)+lie(b.x,b.y+1);return h===2&&!v?(b.x*7+b.y)%9?0:2:v===2&&!h?(b.y*7+b.x)%9?1:2:b.sens!==undefined&&!h&&!v?b.sens:2};
-const cleB=b=>b.type==='mur'?'mur_'+(b.r_===undefined?rac(b):b.r_)+'_'+b.eq:b.type==='porte'?(b.o>.5?'portb_':'porte_')+b.or+'_'+b.eq:b.type+'_'+b.eq;
+/* three house models, chosen once per house by its number */
+const MAIS=['case_','caseb','casec'],modele=b=>b.type==='case_'&&!b.eq&&b.id?MAIS[b.id%3]:b.type;
+const cleB=b=>b.type==='mur'?'mur_'+(b.r_===undefined?rac(b):b.r_)+'_'+b.eq:b.type==='porte'?(b.o>.5?'portb_':'porte_')+b.or+'_'+b.eq:modele(b)+'_'+b.eq;
 const sprB=b=>SPR[cleB(b)];
 /* drawbridge: o = 1 lowered, 0 raised against the Gate */
 function dessPont(b,o){const{dx,dy,n}=b.pont,h0=.14,L=n+h0+.12,an=(1-o)*1.42,c=Math.cos(an)*L,z=Math.sin(an)*L*37,X=b.x+(dx>0?1-h0:dx<0?h0:1),Y=b.y+(dy>0?1-h0:dy<0?h0:1),ux=dx?0:2,uy=dx?2:0;
@@ -140,7 +142,7 @@ function oiseaux(b,f,top,w){const o=PIG[b.type];if(!o||!b.id||cam.z<.45)return;c
   /* flaps in bursts, glides in between, brakes when landing */
   const pl_=e>.95&&(S.t*.45+i*.37)%1>.6,k=pl_?1:((S.t*(e<.95?34:25)+i*3)|0)%8;VOLS.push([X,Y,k,pl,u.s,.62+.1*e*(1+Math.sin(u.a)*.6)])})}
 /* chimneys and openings, as fractions of the building's image, for each people; 0 where the roof has no chimney */
-const CHEM={forge:[[.484,.248],[.475,.02]],case_:[[.727,.094],0],foyer:[[.475,.491],0]},
+const CHEM={forge:[[.484,.248],[.475,.02]],case_:[[.727,.094],0],caseb:[[.488,.032],0],casec:[[.717,.17],0],foyer:[[.475,.491],0]},
  FEN=[[[.15,.24],[.3,.28],[.56,.3],[.72,.27],[.86,.24]],[[.17,.28],[.33,.3],[.62,.3],[.8,.26],[.17,.52],[.33,.55],[.62,.54],[.8,.51]]];
 /* share of Villagers at work: the city smokes and stirs all the more */
 const ACTI={t:0,v:[0,0]};function activite(eq){if(ACTI.s!==S||S.t>ACTI.t+1){ACTI.s=S;ACTI.t=S.t;const n=[0,0];for(const u of S.ents)if(u.u&&u.type==='batisseur'&&u.trav)n[u.eq]++;ACTI.v=n.map(x=>Math.min(1,x/14))}return ACTI.v[eq]}
@@ -152,7 +154,7 @@ function foyers(b,f,sp,t){const o=g.globalAlpha,px=p=>[f[0]+sp.x+p[0]*sp.w,f[1]+
    const h=2.6+1.7*vac(t*1.3,i+3);g.fillStyle='#ffe9a0';g.beginPath();g.moveTo(x-1.1,y+2.6);g.quadraticCurveTo(x-1.2,y,x+Math.sin(t*11+i)*.7,y+2.6-h);g.quadraticCurveTo(x+1.2,y,x+1.1,y+2.6);g.fill()});g.globalCompositeOperation='source-over'}
  else if(b.type==='forge'&&b.eq){const[x,y]=px([.42,.41]),v=vac(t,1);g.globalCompositeOperation='lighter';lueur(x,y,11+7*b.fu,o*v*(.4+.55*b.fu));g.globalCompositeOperation='source-over'}
  g.globalAlpha=o;
- const c=CHEM[b.type];if(!c||!c[b.eq])return;const[X,Y]=px(c[b.eq]),pro=cam.z<.55?2:1;
+ const c=CHEM[modele(b)];if(!c||!c[b.eq])return;const[X,Y]=px(c[b.eq]),pro=cam.z<.55?2:1;
  if(b.type==='forge'){const n=(26/pro)|0,k=.72+.28*b.fu;for(let i=0;i<n;i++){const q=(t*.2+i/n)%1;bouffee(X+Math.sin(q*4+i*2.1)*(2+5*q)+q*q*34,Y-q*(78+52*b.fu),5+q*(19+15*b.fu),k*Math.min(1,q*9)*Math.pow(1-q,.5),3)}
   if(b.fu>.05){g.fillStyle='#ffc04a';for(let i=0;i<8;i++){const q=(t*.9+i*.125)%1;g.globalAlpha=o*b.fu*(1-q);g.fillRect(X+Math.sin(i*2.4+q*5)*6*q+q*q*12,Y-q*34,1.7,1.7)}g.globalAlpha=o}}
  else{const F=b.type==='foyer',a=.48+.34*activite(b.eq)+(F?.12:0),n=((F?14:10)/pro)|0;for(let i=0;i<n;i++){const q=(t*.12+i/n)%1;bouffee(X+Math.sin(q*5+i*2)*3+q*q*22,Y-q*(F?72:46),(F?5:3.6)+q*(F?18:12),a*Math.min(1,q*6)*Math.pow(1-q,.7),2)}}}

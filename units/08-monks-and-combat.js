@@ -38,8 +38,18 @@ const prend=(b,t)=>{const d=B[b.type].depot;return d===1||!!d&&d===t},depots=(eq
 const MOUL=[{},{}];const aMoulin=eq=>{const m=MOUL[eq];if(m.s!==S||S.t>m.t+1){m.s=S;m.t=S.t;m.v=S.ents.some(e=>e.type==='moulin'&&e.vif&&e.eq===eq&&e.prog>=1)}return m.v};
 const auDepot=(l,x,y)=>{let m=99;for(const b of l){const d=dist(x,y,rect(b));if(d<m)m=d}return l.length?m:0};
 const AUT=[[0,1],[1,0],[0,-1],[-1,0],[1,1],[-1,-1],[1,-1],[-1,1]];
-function poste(u,n,l,sec){let m=-1,md=1e9;for(const[a,b]of n.champ?[[0,0]]:AUT){const x=n.x+a,y=n.y+b;if(!dans(x,y))continue;const i=I(x,y);if(i===sec||prise(i,u)||!passable(x,y)||S.T[i]||!relie(u.x,u.y,x+.5,y+.5))continue;const d=Math.hypot(u.x-x-.5,u.y-y-.5)+auDepot(l,x+.5,y+.5)*1.5+(a&&b?.4:0);if(d<md){md=d;m=i}}return m}
-function gisPres(u,type,x,y,r=30){let m=null,md=1e9;const vill=u.type==='batisseur',l=vill?depots(u.eq,type):null;if(vill)EQP=u.eq;for(const n of S.gis){if(n.type!==type||n.q<=0||n.evite>S.t||(n.champ&&n.eq!==u.eq))continue;let d=Math.hypot(n.x+.5-x,n.y+.5-y);if(d>=r)continue;d+=(n.occ||0)*(n.champ?3:.7);if(vill)d+=auDepot(l,n.x+.5,n.y+.5)*.6;if(d<md&&(!vill||poste(u,n,l)>=0)){md=d;m=n}}return m}
+function placeRec(u,n,l,sec){let m=-1,md=1e9;for(const[a,b]of n.champ?[[0,0]]:AUT){const x=n.x+a,y=n.y+b;if(!dans(x,y))continue;const i=I(x,y);if(i===sec||prise(i,u)||!passable(x,y)||S.T[i]||!relie(u.x,u.y,x+.5,y+.5))continue;const d=Math.hypot(u.x-x-.5,u.y-y-.5)+auDepot(l,x+.5,y+.5)*1.5+(a&&b?.4:0);if(d<md){md=d;m=i}}return m}
+/* each builder gets a free tile of its own around the site, so that they all work at the same time */
+function placeBat(u,b){const r=rect(b),pris=new Set();EQP=u.eq;for(const e of S.ents)if(e.u&&e.vif&&e!==u&&e.pb&&e.ordre.k==='batir'&&e.ordre.c===e.pb.b)pris.add(I(e.pb.x|0,e.pb.y|0));let m=null,md=1e9;
+ for(let y=Math.floor(r.y0)-1;y<=Math.ceil(r.y1);y++)for(let x=Math.floor(r.x0)-1;x<=Math.ceil(r.x1);x++){const X=x+.5,Y=y+.5;if(!dans(x,y)||pris.has(I(x,y))||!passable(x,y)||dist(X,Y,r)>.8||!relie(u.x,u.y,X,Y))continue;const d=Math.hypot(u.x-X,u.y-Y);if(d<md){md=d;m=[X,Y]}}
+ return m}
+function surChantier(u,b,dt){let q=u.pb;if(!q||q.b!==b){const m=placeBat(u,b);q=u.pb={b,x:m?m[0]:-1,y:m?m[1]:-1,t:0,ok:0}}
+ const d=dist(u.x,u.y,rect(b));if(q.ok&&d<2.6){u.ch=null;return true}q.ok=0;
+ if(d<=.95)q.t+=dt;else if(d<2.2)q.t+=dt*.3;
+ if(q.x<0){if(d<1.9){q.ok=1;return true}return approche(u,rect(b),.8,dt)}
+ if(q.t>1.5){q.ok=1;u.ch=null;return true}
+ const a=approche(u,{x0:q.x-.01,y0:q.y,x1:q.x,y1:q.y},.2,dt);if(a===true)q.ok=1;else if(a){q.x=-1;u.echec=0;u.ch=null;return false}return a}
+function gisPres(u,type,x,y,r=30){let m=null,md=1e9;const vill=u.type==='batisseur',l=vill?depots(u.eq,type):null;if(vill)EQP=u.eq;for(const n of S.gis){if(n.type!==type||n.q<=0||n.evite>S.t||(n.champ&&n.eq!==u.eq))continue;let d=Math.hypot(n.x+.5-x,n.y+.5-y);if(d>=r)continue;d+=(n.occ||0)*(n.champ?3:.7);if(vill)d+=auDepot(l,n.x+.5,n.y+.5)*.6;if(d<md&&(!vill||placeRec(u,n,l)>=0)){md=d;m=n}}return m}
 const rythme=(eq,t)=>1.05*(1+.25*tq(eq,t==='bois'?'haches':t==='nour'?'charrue':'pics'))*(t==='or'&&tq(eq,'protest')?1.2:1)*(tq(eq,'social')?1.12:1)*(t==='nour'&&tq(eq,'terrasses')?1.1:1)*(t==='nour'?(aMoulin(eq)?1.1:1)*(tq(eq,'islam')?1.15:1):tq(eq,'vapeur')?1.2:1)*(tq(eq,'lumieres')?1.1:1)*(tq(eq,'comptes')?1.1:1)*(tq(eq,'agraire')?1.15:1);
 /* a finished Field becomes four plots to harvest */
 function semer(b){b.vif=false;const l=[];for(let j=0;j<3;j++)for(let i=0;i<3;i++){const n={gis:1,type:'nour',vis:'champ',champ:1,eq:b.eq,x:b.x+i,y:b.y+j,q:45+20*tq(b.eq,'assolement'),max:45+20*tq(b.eq,'assolement'),g:rnd()};S.gis.push(n);S.bloc[I(n.x,n.y)]=n;l.push(n)}for(const n of l)solCase(n);
@@ -68,7 +78,7 @@ function majUnite(u,dt){EQP=u.eq;const d=U[u.type],o=u.ordre,po=poU(u.eq,u.type)
   const a=approche(u,{x0:o.x-.01,y0:o.y,x1:o.x,y1:o.y},po,dt);if(a===true)frapper(u,c,dt);else if(a)ordre(u,{k:'rien'})}
  else if(o.k==='garnir'){const b=o.c;if(!b.vif||b.prog<1||b.eq!==u.eq)return ordre(u,{k:'rien'});const a=approche(u,rect(b),.8,dt);if(a===true)entrer(u,b);else if(a)ordre(u,{k:'rien'})}
  else if(o.k==='attaque'){if(!o.c.vif||o.c.eq===u.eq)return ordre(u,{k:'rien'});if(encercle(u,o.c,po,dt))return;const a=approche(u,rect(o.c),po,dt);if(a===true)frapper(u,o.c,dt);else if(a)ordre(u,{k:'rien'})}
- else if(o.k==='batir'){const b=o.c;if(!b.vif)return ordre(u,{k:'rien'});const a=approche(u,rect(b),.8,dt);
+ else if(o.k==='batir'){const b=o.c;if(!b.vif)return ordre(u,{k:'rien'});const a=surChantier(u,b,dt);
   if(a===true){{const[cx,cy]=centre(b);u.dir=Math.atan2(cy-u.y,cx-u.x)}u.tp=(S.t*1.25+u.id*.37)%1;geste(u,'marteau');u.frappe=.02;
    if(b.prog<1){const p=dt*1.3*(tq(b.eq,'perspective')?1.3:1)/B[b.type].t;b.prog=Math.min(1,b.prog+p);b.pv=Math.min(b.max,b.pv+b.max*.9*p);if(b.prog>=1){if(!b.eq){if(b.type==='eglise')cloche(b);else jouer(SONS['c_'+SBAT[b.type]]?'c_'+SBAT[b.type]:'c_universal',b);dire(B[b.type].nom+': construction complete')}if(b.type==='champ')return semer(b);if(b.type==='porte')ponter(b)}}
    else if(b.pv<b.max&&S.r[u.eq].bois>0){b.pv=Math.min(b.max,b.pv+12*dt);S.r[u.eq].bois=Math.max(0,S.r[u.eq].bois-1.2*dt)}
@@ -91,7 +101,7 @@ function majUnite(u,dt){EQP=u.eq;const d=U[u.type],o=u.ordre,po=poU(u.eq,u.type)
    const n=gisPres(u,o.n.type,o.n.x,o.n.y,14);if(n){o.n=n;o.sp=undefined;u.ch=null}else if(u.porte)o.rentre=true;else ordre(u,{k:'rien'});return}
   /* assigned spot around the deposit; if it is full, the neighbour is taken */
   if(o.sp>=0&&!(passable(o.sp%N,o.sp/N|0)&&!prise(o.sp,u)))o.sp=undefined;
-  if(o.sp===undefined&&!(o.zs>S.t)){const p=poste(u,o.n,depots(u.eq,o.n.type),o.sec);if(p>=0){o.sp=p;RESV.l[p]=u;u.ch=null}else{const n=gisPres(u,o.n.type,o.n.x,o.n.y,7);if(n&&n!==o.n){o.n=n;return}o.zs=S.t+1.5}}
+  if(o.sp===undefined&&!(o.zs>S.t)){const p=placeRec(u,o.n,depots(u.eq,o.n.type),o.sec);if(p>=0){o.sp=p;RESV.l[p]=u;u.ch=null}else{const n=gisPres(u,o.n.type,o.n.x,o.n.y,7);if(n&&n!==o.n){o.n=n;return}o.zs=S.t+1.5}}
   let a;if(o.sp>=0){const X=o.sp%N+.5,Y=(o.sp/N|0)+.5;a=approche(u,{x0:X-.01,y0:Y,x1:X,y1:Y},u.pose?.42:.18,dt);u.pose=a===true;if(a==='non'){o.sec=o.sp;o.sp=undefined;o.zs=0;u.ch=null;if((o.rate=(o.rate||0)+1)<3)return}}
   else a=approche(u,rect(o.n),.8,dt);
   if(a===true){u.dir=Math.atan2(o.n.y+.5-u.y,o.n.x+.5-u.x);u.tp=(S.t*1.15+u.id*.3)%1;geste(u,sonRec[o.n.vis]||(o.n.type==='bois'?'bois':'champ'));u.frappe=.02;const q=Math.min(o.n.q,rythme(u.eq,o.n.type)*(o.n.vis==='viande'?o.n.bete&&o.n.bete.type==='mouton'?1.2:1.9:1)*dt);o.n.q-=q;u.porte=u.porte||{type:o.n.type,vis:o.n.vis,q:0};u.porte.q+=q;if(o.n.q<=.001){o.n.q=0;if(o.n.vis==='bois')jouer('chute',u);if(!o.n.champ){S.bloc[I(o.n.x,o.n.y)]=null;solCase(o.n)}}}
