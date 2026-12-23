@@ -45,8 +45,12 @@ function poserMurs(suite){const l=traceMur();trace=null;const f=[];for(const[x,y
  if(f.length){const v=sel.filter(u=>u.type==='batisseur');v.forEach((u,i)=>donner(u,{k:'batir',c:f[i*f.length/v.length|0]},enSerie));enSerie=suite;jouer('marteau')}else if(l.length===1)dire('Invalid location');if(!suite){place=null;menu=''}}
 const posable=(x,y)=>{if(!libre(place,x,y,ORI))return false;const[w,h]=emp(place,ORI);for(let j=0;j<h;j++)for(let i=0;i<w;i++)if(!S.vu[I(x+i,y+j)])return false;return!S.ents.some(e=>e.u&&e.vif&&e.eq===1&&e.x>=x&&e.x<x+w&&e.y>=y&&e.y<y+h)};
 const ecranPos=(x,y)=>{const p=iso(x,y);return[(p[0]-cam.x)*cam.z+W/2,(p[1]-cam.y)*cam.z+(H-HB)/2]};
-function sous(mx,my,av){let m=null,md=17*Math.max(.8,cam.z);for(const e of S.ents)if(e.u&&montre(e)){const[a,b]=ecranPos(e.x,e.y),d=Math.hypot(a-mx,b-11*cam.z-my);if(d<md){md=d;m=e}}if(m)return m;
- if(av){for(const e of S.betes)if(e.vif&&S.vu[I(e.x|0,e.y|0)]===2){const[a,b]=ecranPos(e.x,e.y),d=Math.hypot(a-mx,b-8*cam.z-my);if(d<md){md=d;m=e}}if(m)return m}
+/* body on screen, where it is drawn: middle x, middle y, half width, half height (never too small to click when zoomed out) */
+function corps(e){const[a,b]=ecranPos(e.vx===undefined?e.x:e.vx,e.vy===undefined?e.y:e.vy),z=cam.z*KU,t=e.u?e.type:0,h=t?HV[t]||(gros(t)?71:49):34,l=t?U[t].engin?30:gros(t)?21:12:18;return[a,b-h*z*.45,Math.max(l*z,9),Math.max(h*z*.55,12)]}
+/* av: animals too. ordre: an order is being given, so our own units do not hide the tree, the building or the enemy behind them */
+function sous(mx,my,av,ordre){let m=null,md=1.12;const vise=(e,k)=>{const[a,b,l,h]=corps(e),d=Math.hypot((mx-a)/l,(my-b)/h);if(d<1.12&&d*k<md){md=d*k;m=e}},miens=ordre?sel.filter(u=>u.u&&!u.eq):[],soin=miens.length&&miens.every(u=>u.type==='moine');
+ for(const e of S.ents)if(e.u&&montre(e)&&!(ordre&&!e.eq&&!(soin&&blesse(e))))vise(e,e.eq?1.15:1);if(m)return m;
+ if(av){for(const e of S.betes)if(e.vif&&S.vu[I(e.x|0,e.y|0)]===2)vise(e,1);if(m)return m}
  for(const dy of[0,10,24]){const[x,y]=monde(mx,my+dy*cam.z);if(!dans(x|0,y|0)||x<0||y<0)continue;const b=S.bloc[I(x|0,y|0)];if(b&&(b.gis?S.vu[I(b.x,b.y)]:montre(b)))return b}return null}
 /* file = Shift held: the order is added to the queue */
 function donner(u,o,file){if(file&&!['rien','recolte','tenir','patrouille'].includes(u.ordre.k))(u.qf=u.qf||[]).push(o);else{u.qf=null;ordre(u,o)}}
@@ -54,9 +58,10 @@ function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode
  if(!us.length){for(const b of sel)if(b.b&&!b.eq&&B[b.type].forme){b.ral={x,y,gis:c&&c.gis?c:null};son(300,.08,.04)}return}
  if(us.every(u=>u.type==='moine')){const r=reliqPres(x,y),d=c&&c.b&&!c.eq&&(c.type==='univ'||c.type==='eglise')&&us.filter(u=>u.rel);if(r||blesse(c)||d&&d.length){EQP=0;sonOrdre(us,'aller');S.ping={x,y,t:S.t,c:'#8ff0a8'};if(r){const u=us.slice().sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y)).find(u=>!u.rel);if(u)donner(u,{k:'relique',r},file)}else if(d&&d.length)d.forEach(u=>donner(u,{k:'relique',r:u.rel},file));else us.forEach(u=>u!==c&&donner(u,{k:'soigner',c},file));return}}
  EQP=0;sonOrdre(us,c&&c.eq===1?'attaque':mode==='assaut'?'assaut':us[0].type!=='batisseur'?'aller':c&&c.bete&&!c.gis?'chasse':c&&c.gis?'recolte':c&&c.b?'batir':'aller');S.ping={x,y,t:S.t,c:rouge?'#ff6b81':'#ffe9a8'};
- const cs=casesPres(x,y,us.length);us.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+ us.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
  const ar=us.filter(u=>U[u.type].arme);
- if(ar.length&&ar.length===us.length&&!(c&&c.eq===1&&!c.bete)&&!(c&&c.bete&&!c.gis)&&mode!=='patrouille'){const q=cs[0],l=q?lancer(us,mode==='assaut'?'assaut':'aller',...(passable(x|0,y|0)?[x,y]:q),FORM,file):[];S.pts={t:S.t,l};return}
+ if(ar.length&&ar.length===us.length&&!(c&&c.eq===1&&!c.bete)&&!(c&&c.bete&&!c.gis)&&mode!=='patrouille'){const q=casesPres(x,y,1)[0],l=q?lancer(us,mode==='assaut'?'assaut':'aller',...(passable(x|0,y|0)?[x,y]:q),FORM,file):[];S.pts={t:S.t,l};return}
+ const cs=places(us,x,y);
  us.forEach((u,i)=>{const bt=u.type==='batisseur';
   if(c&&c.bete&&!c.gis&&!bt){if(u.type==='eclaireur')return donner(u,{k:'suivre',c},file);if(!U[u.type].engin&&!U[u.type].foi)return donner(u,{k:'chasse',c},file)}
   if(c&&c.eq===1&&!c.bete)donner(u,{k:'attaque',c},file);
@@ -64,7 +69,7 @@ function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode
   else if(c&&c.gis&&bt&&!(c.champ&&c.eq))donner(u,{k:'recolte',n:i?gisPres(u,c.type,c.x,c.y,4)||c:c},file);
   else if(c&&c.b&&bt&&(c.prog<1||c.pv<c.max))donner(u,{k:'batir',c},file);
   else if(c&&c.b&&bt&&u.porte&&u.ordre.n&&prend(c,u.porte.type))u.ordre.rentre=true;
-  else{const p=cs[i%cs.length];if(p)donner(u,mode==='patrouille'&&!bt?{k:'patrouille',x:p[0],y:p[1],x2:u.x,y2:u.y}:{k:mode==='assaut'&&!bt?'assaut':'aller',x:p[0],y:p[1]},file)}
+  else{const p=cs[i];if(p)donner(u,mode==='patrouille'&&!bt?{k:'patrouille',x:p[0],y:p[1],x2:u.x,y2:u.y}:{k:mode==='assaut'&&!bt?'assaut':'aller',x:p[0],y:p[1]},file)}
   if(c&&c.gis)c.occ=(c.occ||0)+1})}
 /* left click when an order is waiting for its target */
 function cibler(mx,my,c,file){const m=modeA;if(!file)modeA=false;
@@ -88,8 +93,8 @@ cv.onmousedown=e=>{if(!S||S.fin)return;
  const x=e.clientX,y=e.clientY;souris.x=x;souris.y=y;
  if(e.button===1){e.preventDefault();pan={x,y,x0:x,y0:y};camV=[0,0];return}
  const[mx,my]=monde(x,y),dd=mx>=0&&my>=0&&mx<N&&my<N;
- if(e.button===2){if(trace){trace=null;return}if(place||modeA){place=null;modeA=false;return}if(dd){const c=sous(x,y,sel.some(u=>u.u&&!u.eq));if(e.altKey&&sel.some(u=>u.u&&!u.eq&&abrite(c,u))){modeA='garnir';cibler(mx,my,c,e.shiftKey);modeA=false}else ordonner(mx,my,c,null,e.shiftKey)}return}
+ if(e.button===2){if(trace){trace=null;return}if(place||modeA){place=null;modeA=false;return}if(dd){const c=sous(x,y,sel.some(u=>u.u&&!u.eq),1);if(e.altKey&&sel.some(u=>u.u&&!u.eq&&abrite(c,u))){modeA='garnir';cibler(mx,my,c,e.shiftKey);modeA=false}else ordonner(mx,my,c,null,e.shiftKey)}return}
  if(place==='mur'){trace=null;trace=traceMur()[0];return}
  if(place){const[a,b]=casePlace();if(!posable(a,b))return jouer('erreur'),dire('Invalid location');const t=place;if(!peut(0,B[t].c)){place=null;return dire(manqueRes(0,B[t].c))}payer(0,B[t].c);if(t==='porte')for(let i=0;i<4;i++){const m=S.bloc[ORI?I(a,b+i):I(a+i,b)];if(m&&m.type==='mur'){m.vif=false;S.r[0].pier+=5}}const n=batir(0,t,a,b,false,ORI);sel.filter(u=>u.type==='batisseur').forEach(u=>donner(u,{k:'batir',c:n},enSerie));enSerie=e.shiftKey;jouer('marteau');if(!e.shiftKey){place=null;menu=''}return}
- if(modeA){if(dd)cibler(mx,my,sous(x,y,modeA==='suivre'),e.shiftKey);return}
+ if(modeA){if(dd)cibler(mx,my,sous(x,y,modeA==='suivre',modeA!=='suivre'&&modeA!=='soigner'),e.shiftKey);return}
  glisse={x,y}};

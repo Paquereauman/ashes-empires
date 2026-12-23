@@ -15,7 +15,7 @@ function majBat(b,dt){b.mal-=dt;if(b.prog<1||b.type==='mur')return;if(b.gar)for(
  const f=b.file[0];if(f){f.eq=b.eq;f.t+=dt;if(f.t>=dureeF(f)){if(f.tec){b.file.shift();acquis(b.eq,f.tec);return}
   const p=casesPres(b.x+1,b.y+b.s,1)[0];if(!p)return;b.file.shift();const u=unite(b.eq,f.type,p[0],p[1]);
   if(!b.eq){S.stat.formes++;jouer(U[f.type].engin?'formem':U[f.type].monte?'formec':f.type==='batisseur'?'formev':'formef',b)}
-  if(b.ral){const n=b.ral.gis;if(n&&u.type==='batisseur'&&n.q>0)ordre(u,{k:'recolte',n});else{const q=casesPres(b.ral.x,b.ral.y,6);if(q.length)ordre(u,{k:'aller',x:q[u.id%q.length][0],y:q[u.id%q.length][1]})}}}}}
+  if(b.ral){const n=b.ral.gis;if(n&&u.type==='batisseur'&&n.q>0)ordre(u,{k:'recolte',n});else{const q=places([u],b.ral.x,b.ral.y)[0];if(q)ordre(u,{k:'aller',x:q[0],y:q[1]})}}}}}
 const TETE=new Int32Array(N*N);
 const rayon=t=>U[t].engin?.46:U[t].monte?.33:.21;
 function pas(dt){if(!S||S.fin)return;PASN++;DEDANS=true;try{pasInterne(dt)}finally{DEDANS=false}}

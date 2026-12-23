@@ -212,9 +212,11 @@ const HV={belier:78,trebuchet:100,onagre:60};
 function vieU(u){if(u.mort)return;const se=sel.includes(u);if(!se&&u.pv>=u.max&&!(u.foi<1&&!u.eq))return;const[px,py]=iso(u.vx,u.vy),mo=gros(u.type),y=py-(HV[u.type]||(mo?71:49))*KU-8;if(se||u.pv<u.max)vie(px,y,mo?26:18,u);if(u.foi<1&&!u.eq){g.fillStyle='#120c08d0';g.fillRect(px-10,y-6,20,4);g.fillStyle='#ffe27a';g.fillRect(px-9,y-5,18*u.foi,2)}}
 /* height bonus active: a nearby enemy is clearly lower */
 function perche(u){if(!(u.tco>S.t)){u.tco=S.t+.4+Math.random()*.1;u.col=!!U[u.type].arme&&!U[u.type].foi&&S.ents.some(e=>e.eq!==u.eq&&e.vif&&Math.abs(e.x-u.x)<9&&Math.abs(e.y-u.y)<9&&pente(u,e)>1)}return u.col}
+/* units the box being drawn would select */
+let PRESEL=null;
 function dessUnite(u){const[px,py]=iso(u.vx,u.vy),mo=gros(u.type),F=fm(u.type),se=!u.mort&&sel.includes(u);
  if(!u.mort&&perche(u)){const r=(mo?30:19)*KU*1.25,v=.75+.2*Math.sin(S.t*3+u.id);g.save();g.globalCompositeOperation='lighter';g.globalAlpha=.8*v;g.drawImage(halo('255,205,90'),px-r*1.5,py-r*.75,r*3,r*1.5);g.globalAlpha=.32*v;g.drawImage(halo('255,214,120'),px-r,py-r*2.6,r*2,r*3);g.globalAlpha=.9;g.strokeStyle='#ffd766';g.lineWidth=1.3;g.beginPath();g.ellipse(px,py,r,r/2,0,0,7);g.stroke();g.restore()}
- if(!u.mort){g.beginPath();g.ellipse(px,py,(U[u.type].engin?30:mo?25:12)*KU,(U[u.type].engin?15:mo?12.5:6)*KU,0,0,7);if(se){g.fillStyle='#ffffff30';g.fill();g.strokeStyle=u.eq?'#ff5468':'#fff3b8';g.lineWidth=2}else{g.strokeStyle=u.eq?'#ff546899':'#52dcd888';g.lineWidth=1.2}g.stroke()}
+ if(!u.mort){g.beginPath();g.ellipse(px,py,(U[u.type].engin?30:mo?25:12)*KU,(U[u.type].engin?15:mo?12.5:6)*KU,0,0,7);if(se){g.fillStyle=u.eq?'#ff546838':'#ffe9a838';g.fill();g.strokeStyle=u.eq?'#ff5468':'#fff3b8';g.lineWidth=2.2}else if(SURV===u||PRESEL&&PRESEL.has(u)){g.fillStyle=u.eq?'#ff546826':'#ffffff26';g.fill();g.strokeStyle=u.eq?'#ff7f8e':'#ffffffd0';g.lineWidth=1.8}else{g.strokeStyle=u.eq?'#ff546899':'#52dcd888';g.lineWidth=1.2}g.stroke()}
  if(u.mort)g.globalAlpha=borne((3-u.mort)/1.2,0,1);
  if(gl3()&&u.ce){const a=[px-F.ax*KU,py-F.ay*KU,F.w*KU,F.h*KU];g.drawImage(AT,...u.ce,...a);if(u.mal>.05&&!u.mort){g.globalCompositeOperation='lighter';g.globalAlpha=.35;g.drawImage(AT,...u.ce,...a);g.globalCompositeOperation='source-over'}}
  g.globalAlpha=1;

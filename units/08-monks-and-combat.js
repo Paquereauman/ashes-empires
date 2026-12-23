@@ -44,6 +44,10 @@ const rythme=(eq,t)=>1.05*(1+.25*tq(eq,t==='bois'?'haches':t==='nour'?'charrue':
 /* a finished Field becomes four plots to harvest */
 function semer(b){b.vif=false;const l=[];for(let j=0;j<3;j++)for(let i=0;i<3;i++){const n={gis:1,type:'nour',vis:'champ',champ:1,eq:b.eq,x:b.x+i,y:b.y+j,q:45+20*tq(b.eq,'assolement'),max:45+20*tq(b.eq,'assolement'),g:rnd()};S.gis.push(n);S.bloc[I(n.x,n.y)]=n;l.push(n)}for(const n of l)solCase(n);
  let k=0;for(const u of S.ents)if(u.u&&u.vif&&u.ordre.k==='batir'&&u.ordre.c===b)ordre(u,u.qf&&u.qf.length?{k:'rien'}:{k:'recolte',n:l[k++*2%9]})}
+/* an idle unit that was pushed away, or stopped short, walks back to its spot once it is free */
+function replacer(u,dt){if(u.px===undefined)return;const d=Math.hypot(u.px-u.x,u.py-u.y);if(u.rv){if(d<.14||(u.rv-=dt)<=0||!u.ch||!u.ch.length){if(d>=.14&&++u.rn>3){u.px=u.x;u.py=u.y;u.rn=0}u.rv=0;u.ch=null;if(u.rd!==undefined)u.dir=u.rd;return}marche(u,dt);return}
+ u.rt=(u.rt||0)-dt;if(u.rt>0)return;u.rt=.5+u.id%5*.08;if(d<.22){u.rn=0;return}if(d>3||!passable(u.px|0,u.py|0)||!droit(u.x,u.y,u.px,u.py)){u.px=u.x;u.py=u.y;return}
+ if(S.ents.some(e=>e.u&&e.vif&&e!==u&&Math.hypot(e.x-u.px,e.y-u.py)<(rayon(e.type)+rayon(u.type))*.8))return;u.rd=u.dir;u.rn=u.rn||0;u.rv=d+1;u.ch=[[u.px,u.py]]}
 function majUnite(u,dt){EQP=u.eq;const d=U[u.type],o=u.ordre,po=poU(u.eq,u.type);u.cad-=dt;u.frappe-=dt;u.mal-=dt;u.bouge=false;if(u.coup&&(u.coup.t-=dt)<=0)porter(u);
  if(u.frappe>0&&u.tp===-1&&!d.engin&&!d.foi){const c=u.coup&&u.coup.c;if(c&&c.vif){const[X,Y]=centre(c);u.dir=Math.atan2(Y-u.y,X-u.x)}return}
  if(!passable(u.x|0,u.y|0)){const p=casesPres(u.x,u.y,1)[0];if(p){u.x+=(p[0]-u.x)*Math.min(1,dt*6);u.y+=(p[1]-u.y)*Math.min(1,dt*6);u.ch=null}return}
@@ -51,10 +55,11 @@ function majUnite(u,dt){EQP=u.eq;const d=U[u.type],o=u.ordre,po=poU(u.eq,u.type)
  if(d.arme&&(o.k==='rien'||o.k==='assaut'||o.k==='patrouille'||o.k==='tenir')){u.scan-=dt;const te=o.k==='tenir'||u.att==='imm'&&o.k==='rien'||(u.type==='trebuchet'&&o.k==='rien'),de=u.att==='def'&&o.k==='rien'&&!d.engin;if(u.cible&&(!u.cible.vif||u.cible.eq===u.eq)){u.cible=null;u.perce=0;u.ch=null}
   if(u.scan<0){u.scan=.14;if(!u.cible||(u.cible.b&&!d.engin))u.cible=repere(u,d,po,te)||(te?null:u.cible);if(de&&u.cible){const q=centre(u.cible);if(Math.hypot(q[0]-u.px,q[1]-u.py)>po+3.5)u.cible=null}if(de&&!u.cible&&Math.hypot(u.x-u.px,u.y-u.py)>1&&relie(u.x,u.y,u.px,u.py)){ordre(u,{k:'aller',x:u.px,y:u.py,f:1});return}}
   if(u.cible){if(!(u.perce&&u.cible.b)&&dist(u.x,u.y,rect(u.cible))>(te?po+.15:Math.max(9,po+2))){u.cible=null;u.ch=null}else{if(encercle(u,u.cible,po,dt))return;const a=approche(u,rect(u.cible),po,dt);if(a===true)frapper(u,u.cible,dt);else if(a==='non'){if(u.perce)u.zt=S.t+4;u.cible=null;u.perce=0;u.echec=0;u.scan=3}if(!u.cible)u.ch=null;return}}}
+ if(o.k==='rien'&&!u.cible&&u.att!=='imm')return replacer(u,dt);u.rv=0;
  if(o.k==='patrouille'){if(approche(u,{x0:o.x-.01,y0:o.y,x1:o.x,y1:o.y},.5,dt)){[o.x,o.x2]=[o.x2,o.x];[o.y,o.y2]=[o.y2,o.y];u.ch=null;u.rep=0;u.echec=0}}
  else if(o.k==='aller'||o.k==='assaut'){
   if(o.k==='assaut'&&!d.foi&&!(u.zt>S.t)){u.zt=S.t+1;if(!relie(u.x,u.y,o.x,o.y)){const m=percer(u,o);if(m){u.cible=m;u.perce=1;u.ch=null;u.echec=0;return}}}
-  const a=approche(u,{x0:o.x-.01,y0:o.y,x1:o.x,y1:o.y},.2,dt,o.f&&[o.x,o.y]);if(a){const g_=a===true?o.ang:undefined;ordre(u,{k:'rien'});if(g_!==undefined&&u.ordre.k==='rien')u.dir=g_}}
+  const a=approche(u,{x0:o.x-.01,y0:o.y,x1:o.x,y1:o.y},.2,dt,o.f&&[o.x,o.y]);if(a){const pr=Math.hypot(o.x-u.x,o.y-u.y)<1.9;ordre(u,{k:'rien'});if(pr&&u.ordre.k==='rien'){u.px=o.x;u.py=o.y;if(o.ang!==undefined)u.dir=o.ang}}}
  else if(o.k==='sol'){const c=o.c||(o.c={x:o.x,y:o.y,vif:true,eq:-1,sol:1}),D=Math.hypot(u.x-o.x,u.y-o.y);if(D<d.min){if(!u.eq)dire('Too close: move the engine back or aim further');return ordre(u,{k:'rien'})}
   const a=approche(u,{x0:o.x-.01,y0:o.y,x1:o.x,y1:o.y},po,dt);if(a===true)frapper(u,c,dt);else if(a)ordre(u,{k:'rien'})}
  else if(o.k==='garnir'){const b=o.c;if(!b.vif||b.prog<1||b.eq!==u.eq)return ordre(u,{k:'rien'});const a=approche(u,rect(b),.8,dt);if(a===true)entrer(u,b);else if(a)ordre(u,{k:'rien'})}

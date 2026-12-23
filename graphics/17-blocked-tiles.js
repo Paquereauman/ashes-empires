@@ -6,7 +6,7 @@ function voirCases(){const c=casesBloquees();g.save();g.fillStyle='rgba(226,50,5
 let APE={t:0};
 /* path the troop will take to the cursor */
 function apercu(){EQP=0;const u=sel.find(u=>u.u&&!u.eq);if(!u||place||glisse||pan||!souris.dedans||souris.y>H-HB)return;const[x,y]=monde(souris.x,souris.y);if(!dans(Math.floor(x),Math.floor(y))||!S.vu[I(x|0,y|0)])return;
- const n=performance.now(),X=x|0,Y=y|0,k=X+','+Y+','+u.id;if(APE.k!==k&&n-APE.t>60||n-APE.t>450){const c=S.bloc[I(X,Y)],r=c?rect(c):{x0:x-.01,y0:y,x1:x,y1:y};APE={k,t:n,c,...chemin(u.x,u.y,r,c?.9:.2)}}if(!APE.p)return;
+ const n=performance.now(),X=x|0,Y=y|0,k=X+','+Y+','+u.id;if(APE.k!==k&&n-APE.t>60||n-APE.t>450){const c=S.bloc[I(X,Y)],r=c?rect(c):{x0:X+.49,y0:Y+.5,x1:X+.5,y1:Y+.5};APE={k,t:n,c,...chemin(u.x,u.y,r,c?.9:.2)}}if(!APE.p)return;
  const b=!passable(X,Y)&&!APE.c,non=b||!APE.ok;g.strokeStyle=non?'#ff6a5c':'#fff3b8';g.globalAlpha=.75;g.lineWidth=2;g.setLineDash([3,7]);g.lineDashOffset=-n/45%10;g.lineCap='round';g.beginPath();g.moveTo(...iso(u.vx||u.x,u.vy||u.y));for(const q of APE.p)g.lineTo(...iso(q[0],q[1]));g.stroke();g.setLineDash([]);g.lineCap='butt';
  if(non||!APE.c){losange(g,X,Y);g.fillStyle=non?'#ff3c3c44':'#fff3b822';g.fill();g.lineWidth=1.5;g.stroke()}g.globalAlpha=1}
 /* where it will land: a closing circle (red = enemy fire) */
