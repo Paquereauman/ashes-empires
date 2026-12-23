@@ -26,4 +26,4 @@ function chasser(u,o,dt){const b=o.c,D=U[u.type],sol=u.type!=='batisseur';if(!b.
  else{u.dir=Math.atan2(b.y-u.y,b.x-u.x);u.tp=(S.t*1.15+u.id*.3)%1;u.frappe=.05;if(u.cad>0)return;u.cad=.9;if(mo)b.mai=u.eq}
  if(tir)S.proj.push({leurre:1,fl:1,eq:0,x0:u.x,y0:u.y,z0:15,x:u.x,y:u.y,z:15,tx:b.x,ty:b.y,zt:8,h:4,t:0,dur:.28,c:b,de:u});
  jouer(tir?'arc':sol?'epee':'viande',u);b.pv-=sol?D.dg:mo?4:6;b.mal=.15;if(b.pv<=0){abattre(b);if(b.g)b.g.bete=b}else if(b.type==='sanglier'||b.type==='ours'){if(!b.vise){b.vise=u;b.cad=.3;b.nc=0;b.ch=null}b.tv=S.t}else if(!mo)fuir(b,u.x,u.y)}
-
+// report button test
