@@ -7,17 +7,18 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
+import { community, Refused } from './community.mjs';
 
+export { Refused };
 export const CATS = { bugs: 'Bug fixes', gameplay: 'Gameplay and balance', units: 'Units and buildings', controls: 'Controls and orders', movement: 'Movement (pathing)', ai: 'Opponent (AI)', maps: 'Maps', graphics: 'Graphics (assets)', animations: 'Animations and effects', sounds: 'Music and sound design', ui: 'Interface (UI)', multiplayer: 'Multiplayer', translations: 'Translations' };
 const EXT = /^[\w][\w .()-]{0,78}\.(js|css|json|webp|png|jpe?g|ogg|mp3|wav|bin|txt|md)$/i;
 // the only places a suggestion may touch: never the build, the automations or the relay
 const DIRS = ['ai', 'animations', 'controls', 'engine', 'gameplay', 'graphics', 'maps', 'movement', 'multiplayer', 'sounds', 'translations', 'ui', 'units'];
 const MAX_FILES = 8, MAX_BYTES = 5e6, MAX_SHOT = 3e6, MAX_CLIP = 3e6, MAX_BODY = 12e6;
 // spoken lines players may record: <line>.<number>.wav goes straight to sounds/effects
-const VOICE = /^(attaque|vatt|valler|vsel|vbatir|vrec|vchasse|vabri|vsoin)\.[1-9]\d{2}\.wav$/;
+const VOICE = /^(attaque|epee|lance|arc|cheval|marteau|bois|pierre|champ|mort|mouton|cor|v[a-z]{2,8}(_[a-z]{3})?)\.[1-9]\d{2}\.wav$/;
 const AUTHOR = { name: 'Ashes Empires player', email: 'noreply@ashes-empires.invalid' };
 
-class Refused extends Error { constructor(m, status = 400) { super(m); this.status = status; } }
 // player text shown on GitHub: no HTML, no pings, no links to other issues, no hidden markers
 export const safe = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/([@#])/g, '$1\u200b').replace(/([\\`*_[\]!|~])/g, '\\$1').replace(/:\/\//g, ':\u200b//').replace(/\bwww\./gi, 'www\u200b.');
 const quote = t => safe(t).split('\n').map(l => '> ' + l).join('\n');
@@ -174,14 +175,14 @@ export function relay({ inbox, pub, admins, token, api = 'https://api.github.com
 
   // ---- missions: "I'll take it" without a GitHub account
   const holders = new Map();
-  const take = (n, nick, face = '') => inTurn(async () => {
+  const take = (n, nick, face = '', uid = '') => inTurn(async () => {
     let i; try { i = await gh('GET', `/repos/${pub}/issues/${n}`); } catch (e) { if (e.status === 404) throw new Refused('This mission does not exist.'); throw e; }
     const l = i.labels.map(l => l.name || l);
     if (i.state !== 'open' || !l.includes('mission')) throw new Refused('This mission is over.');
     if (l.includes('taken')) throw new Refused('Someone has just taken this mission.', 409);
     await gh('POST', `/repos/${pub}/issues/${n}/labels`, { labels: ['taken'] });
     await gh('POST', `/repos/${pub}/issues/${n}/comments`, { body: `<!-- taken:${new Date(now()).toISOString()} -->\nTaken by **${safe(nick)}** from the game, for 3 days.` });
-    holders.set(n, { nick, face: face || '' });
+    holders.set(n, { nick, face: face || '', ...(uid && { uid }) });
     return changed({ ok: true });
   });
 
@@ -303,7 +304,7 @@ export function chat(file, { keep = 5000, now = Date.now } = {}) {
   return {
     // the newest messages, or those before a given one
     read: (before = Infinity, n = 60, on) => { const p = l.filter(m => m.id < before && (on === undefined || m.on === on)); return { messages: p.slice(-n), more: p.length > n }; },
-    say(t, nick, boss, { on, face } = {}) { const m = { id: ++last, t: now(), nick, text: t, ...(boss && { admin: 1 }), ...(on !== undefined && { on }), ...(face && { face }) }; add(m); l.push(m); if (l.length > keep) l.shift(); return m; },
+    say(t, nick, boss, { on, face, uid } = {}) { const m = { id: ++last, t: now(), nick, text: t, ...(boss && { admin: 1 }), ...(on !== undefined && { on }), ...(face && { face }), ...(uid && { uid }) }; add(m); l.push(m); if (l.length > keep) l.shift(); return m; },
     remove(id) { if (!l.some(m => m.id === id)) return; add({ del: id }); l = l.filter(m => m.id !== id); },
     counts() { const c = {}; for (const m of l) if (m.on !== undefined) c[m.on] = (c[m.on] || 0) + 1; return c; },
   };
@@ -339,8 +340,10 @@ export function limiter({ each = 5, all = 60, span = 36e5, now = Date.now } = {}
   return ip => { const t = now(); g = g.filter(x => t - x < span); for (const [k, l] of m) { const r = l.filter(x => t - x < span); r.length ? m.set(k, r) : m.delete(k); } const l = m.get(ip) || []; if (l.length >= each || g.length >= all) return false; m.set(ip, [...l, t]); g.push(t); return true; };
 }
 
-export function server(box, { allow = limiter(), knock = limiter({ each: 200, all: Infinity }), look = limiter({ each: 1200, all: 60000 }), talk = limiter({ each: 40, all: 600 }), takes = limiter({ each: 3, all: 40 }), wrong = limiter({ each: 10, all: 200 }), poll = limiter({ each: 60, all: 3000 }), room = null, votes = null, notes = null, avatars = null, pics = limiter({ each: 6, all: 120 }), key = () => '', maxOpen = 8 } = {}) {
+export function server(box, { allow = limiter(), knock = limiter({ each: 200, all: Infinity }), look = limiter({ each: 1200, all: 60000 }), talk = limiter({ each: 40, all: 600 }), takes = limiter({ each: 3, all: 40 }), wrong = limiter({ each: 10, all: 200 }), poll = limiter({ each: 60, all: 3000 }), room = null, votes = null, notes = null, avatars = null, pics = limiter({ each: 6, all: 120 }), key = () => '', maxOpen = 8, com = null } = {}) {
   const hash = t => createHash('sha256').update(String(t)).digest();
+  // accounts, topics and voice packs, kept by community.mjs
+  const COM = new Set(['signup', 'login', 'logout', 'me', 'passwd', 'leave', 'topic', 'reply', 'untopic', 'unreply', 'pack', 'packline', 'unline', 'unpack', 'renpack', 'like', 'accounts', 'block', 'resetpass', 'newpass']);
   // wrong keys are counted; too many and even the right one is refused for an hour
   const locked = new Map();
   function boss(k, ip) {
@@ -353,20 +356,23 @@ export function server(box, { allow = limiter(), knock = limiter({ each: 200, al
   // everything but reports; undefined = it is a report
   async function other(d, ip) {
     const b = boss(d.key, ip), faceOf = v => typeof v === 'string' && /^[0-9a-f]{24}$/.test(v) ? v : '';
+    const u = com ? com.session(d.token) : null;
     if (d.do === 'say') {
       const on = Number.isSafeInteger(d.on) && d.on >= 1 ? d.on : null, s = on ? notes : room;
       if (!s) throw new Refused('The discussion is closed.', 503);
-      const t = text(d.text, 500), nick = text(d.nick, 20).replace(/\n/g, ' ');
+      const t = text(d.text, 500), nick = u ? u.nick : text(d.nick, 20).replace(/\n/g, ' ');
       if (!t || !nick) throw new Refused('Write a message and a nickname.');
+      if (!u && com && com.nickTaken(nick)) throw new Refused('This nickname belongs to an account: sign in to use it.', 409);
       if (!b && !talk(ip)) throw new Refused('Too many messages: wait a little.', 429);
-      const face = faceOf(d.face);
+      const face = faceOf(d.face), uid = u ? u.id : undefined;
       if (on && !(await box.board()).items.some(i => i.n === on)) throw new Refused('This page is closed.', 409);
-      return s.say(t.replace(/\n{3,}/g, '\n\n'), nick, b, on ? { on, face } : { face });
+      return s.say(t.replace(/\n{3,}/g, '\n\n'), nick, b, on ? { on, face, uid } : { face, uid });
     }
     if (d.do === 'take') {
-      const nick = text(d.nick, 20).replace(/\n/g, ' '); if (!Number.isSafeInteger(d.n) || d.n < 1 || !nick) throw new Refused('Choose a nickname first.');
+      const nick = u ? u.nick : text(d.nick, 20).replace(/\n/g, ' '); if (!Number.isSafeInteger(d.n) || d.n < 1 || !nick) throw new Refused('Choose a nickname first.');
+      if (!u && com && com.nickTaken(nick)) throw new Refused('This nickname belongs to an account: sign in to use it.', 409);
       if (!takes(ip)) throw new Refused('You have taken several missions: finish one first.', 429);
-      return box.take(d.n, nick, faceOf(d.face));
+      return box.take(d.n, nick, faceOf(d.face), u ? u.id : '');
     }
     if (d.do === 'face') {
       if (!avatars) throw new Refused('Pictures are not open yet.', 503);
@@ -380,6 +386,10 @@ export function server(box, { allow = limiter(), knock = limiter({ each: 200, al
       if (!(await box.board()).items.some(i => i.release && i.n === d.n)) throw new Refused('This release is closed.', 409);
       return { ...votes.put(d.n, ip, d.v), mine: d.v };
     }
+    if (COM.has(d.do)) {
+      if (!com) throw new Refused('Accounts are not open yet.', 503);
+      return com.post(d, ip, b);
+    }
     if (!b) throw new Refused('Admins only.', 403);
     if (d.do === 'hide') { const s = d.on ? notes : room; if (!s) throw new Refused('The discussion is closed.', 503); s.remove(d.id); return { ok: true }; }
     if (d.do === 'unface') { if (!avatars) throw new Refused('Pictures are not open yet.', 503); avatars.remove(d.id); return { ok: true }; }
@@ -388,13 +398,39 @@ export function server(box, { allow = limiter(), knock = limiter({ each: 200, al
   }
   let open = 0;
   const s = http.createServer(async (req, res) => {
-    const end = (status, o) => { if (res.headersSent || res.destroyed) return; const b = o ? JSON.stringify(o) : ''; res.writeHead(status, { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400', 'content-type': 'application/json', 'cache-control': 'no-store', ...(status >= 400 && { connection: 'close' }) }); res.end(b); };
+    const end = (status, o) => { if (res.headersSent || res.destroyed) return; const b = o ? JSON.stringify(o) : ''; res.writeHead(status, { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-allow-headers': 'content-type, authorization', 'access-control-max-age': '86400', 'content-type': 'application/json', 'cache-control': 'no-store', ...(status >= 400 && { connection: 'close' }) }); res.end(b); };
     if (req.method === 'OPTIONS') return end(204);
     if (req.method !== 'POST' && req.method !== 'GET') return end(405, { error: 'Use the button in the game.' });
     if (req.method === 'POST' && open >= maxOpen) return end(503, { error: 'Many reports at once: try again in a minute.' });
     const ip = req.headers['x-real-ip'] || req.socket.remoteAddress; // the proxy always sets X-Real-IP
     if (req.method === 'GET') {
       const q = new URL(req.url, 'http://x').searchParams;
+      // the account token of a GET only travels in the Authorization header, never in the URL
+      const bearer = () => { const m = /^Bearer\s+(\S+)$/i.exec(String(req.headers['authorization'] || '').trim()); return m ? m[1] : ''; };
+      if (q.has('topics')) {
+        if (!com) return end(503, { error: 'Accounts are not open yet.' });
+        if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
+        return end(200, com.topics(bearer()));
+      }
+      if (q.has('topic')) {
+        if (!com) return end(503, { error: 'Accounts are not open yet.' });
+        if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
+        try { return end(200, com.topic(q.get('topic') || '', bearer())); }
+        catch (e) { if (e instanceof Refused) return end(e.status, { error: e.message }); console.error(e.message); return end(502, { error: 'The list is not available. Try again later.' }); }
+      }
+      if (q.has('packs')) {
+        if (!com) return end(503, { error: 'Accounts are not open yet.' });
+        if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
+        return end(200, com.packs(bearer()));
+      }
+      if (q.has('voice')) {
+        if (!com) return end(404, { error: 'Unknown voice line.' });
+        if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
+        const b = com.voice(q.get('voice') || '', q.get('line') || ''); if (!b) return end(404, { error: 'Unknown voice line.' });
+        if (res.headersSent || res.destroyed) return;
+        res.writeHead(200, { 'access-control-allow-origin': '*', 'content-type': 'audio/wav', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'", 'cache-control': 'public, max-age=300' });
+        return res.end(b);
+      }
       if (q.has('board')) {
         if (!look(ip)) return end(429, { error: 'Too many visits: wait a little.' });
         try {
@@ -452,6 +488,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const key = () => { try { return fs.readFileSync(E.KEY_FILE, 'utf8').trim(); } catch { return ''; } };
   const votes = E.VOTES_FILE ? ballot(E.VOTES_FILE) : null;
   const room = E.CHAT_FILE ? chat(E.CHAT_FILE) : null, notes = E.CHAT_FILE ? chat(E.CHAT_FILE + '.notes') : null, avatars = E.CHAT_FILE ? faces(E.CHAT_FILE + '.faces') : null;
-  server(box, { room, notes, avatars, votes, key }).listen(+E.PORT || 8097, '127.0.0.1', () => console.log('relay ready'));
+  const com = E.CHAT_FILE ? community(E.CHAT_FILE, { limiter }) : null;
+  server(box, { room, notes, avatars, votes, key, com }).listen(+E.PORT || 8097, '127.0.0.1', () => console.log('relay ready'));
   const turn = () => box.sweep().then(() => votes && box.tell(votes)).catch(e => console.error(e.message)).finally(() => setTimeout(turn, 60000)); turn();
 }

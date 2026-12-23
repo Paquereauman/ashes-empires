@@ -1,24 +1,36 @@
 /* ---------- Sounds and music ---------- */
-let ac_,SM,SE,VOIX=0,CHAUD=0,MU=null,muT=0,muS=0;const REG={m:.45,e:.8},SB={},SD={},DER={},AMB={};let SONS={},MUSQ={};
+let ac_,SM,SE,VOIX=0,CHAUD=0,MU=null,muT=0,muS=0;const REG={m:.45,e:.8},SB={},SD={},DER={},AMB={};let SONS={},MUSQ={},VSD=0,VNE_T='';
 try{Object.assign(REG,JSON.parse(localStorage.getItem('argile-son')||'{}'))}catch(_){}
-const DEL={prie:2.3,ours:1.2,cata:.15,treb:.2,bloc:.1,chair:.09,fimp:.09,epee:.08,lance:.1,arc:.05,fronde:.07,choc:.1,marteau:.09,bois:.09,pierre:.09,cuivre:.09,champ:.16,baie:.2,viande:.25,mort:.12,ecroule:.25,vsel:.5,ordre:.7,poule:4,mouton:3,vache:9,cochon:7,bloc:.1,cheval:.8,erreur:.4,s_:.15},
+const DEL={prie:2.3,ours:1.2,cata:.15,treb:.2,bloc:.1,chair:.09,fimp:.09,epee:.08,lance:.1,arc:.05,fronde:.07,choc:.1,marteau:.09,bois:.09,pierre:.09,cuivre:.09,champ:.16,baie:.2,viande:.25,mort:.12,ecroule:.25,vsel:.5,ordre:.7,poule:4,mouton:3,vache:9,cochon:7,bloc:.1,cheval:.8,erreur:.4,s_:.15,vage:8,valerte:10,vfuite:6,vne:1.2,vrep:.7,vferme:.7,vbois:.7,vmine:.7,vgarde:.7,vsuit:.7,vvict:5,vdef:5,vne_vil:1.2,vne_inf:1.2,vne_arc:1.2,vne_cav:1.2,vne_moi:1.2,vne_sie:1.2,vne_ecl:1.2},
  FORT={marteau:.55,bois:.6,pierre:.5,cuivre:.5,champ:.45,baie:.45,viande:.5,arc:.5,fronde:.5,fimp:.4,chair:.5,epee:.6,lance:.55,choc:.6,cor:.8,vsel:.75,mouton:.45,poule:.35,vache:.35,cochon:.35,porteo:.6,portef:.6,formef:.6,formec:.6,formev:.6,formem:.6};
 function reveille(){if(!ac_)try{ac_=new AudioContext();SM=ac_.createGain();SE=ac_.createDynamicsCompressor();SE.threshold.value=-16;SE.ratio.value=5;SM.connect(SE).connect(ac_.destination);regle()}catch(_){ac_=null}if(ac_&&ac_.state==='suspended')ac_.resume();if(MU&&MU.paused&&!muet)MU.play().catch(()=>{})}
 function regle(){if(ac_)SM.gain.setTargetAtTime(muet?0:REG.e,ac_.currentTime,.05);if(MU){if(muet)MU.pause();else MU.play().catch(()=>{})}try{localStorage.setItem('argile-son',JSON.stringify(REG))}catch(_){}}
 /* place on screen: volume and side; nothing if out of view */
 function lieuS(e){if(!e)return[1,0];if(e.vif!==undefined&&!visible(e))return null;const[X,Y]=ecranPos(...(e.b?centre(e):[e.x,e.y])),x=(X/W-.5)*2,y=(Y/(H-HB)-.5)*2,d=Math.max(Math.abs(x),Math.abs(y));if(d>1.35)return null;return[(d<.8?1:borne((1.35-d)/.55,0,1))*borne(.45+cam.z*.5,.5,1),borne(x*.7,-.8,.8)]}
-function decode(k,i){const c=k+i;return SB[c]||(SB[c]=ac_.decodeAudioData(oct(SONS[k][i]).buffer).then(b=>SD[c]=b).catch(()=>SD[c]=null))}
-function jouer(k,e,v=1,clef=k){const l=SONS[k];if(!l||!l.length||!ac_||muet)return;const t=ac_.currentTime,d=DEL[clef]||.06;if(t-(DER[clef]||-9)<d||VOIX>26)return;const p=lieuS(e);if(!p||p[0]<=0)return;DER[clef]=t;
+function decode(k,i){const c=k+i,v=VSD;return SB[c]||(SB[c]=ac_.decodeAudioData(oct(SONS[k][i]).buffer).then(b=>{if(v!==VSD){delete SB[c];return null}SD[c]=b;return b}).catch(()=>{if(v===VSD)SD[c]=null;else delete SB[c];return null}))}
+function jouer(k,e,v=1,clef=k){
+ if(k==='chair'&&e&&e.u&&e.eq===0&&e.type==='batisseur')jouer(voixDe('vfuite',e),e,.85,'vfuite');
+ else if(k==='chair'&&e&&e.bete){const u=(typeof S!=='undefined'&&S&&S.ents||[]).find(x=>x.u&&x.eq===0&&x.type==='batisseur'&&x.vif&&Math.hypot(x.x-e.x,x.y-e.y)<1.2);if(u)jouer(voixDe('vfuite',u),u,.85,'vfuite')}
+ else if(k==='cor')jouer(voixDe('valerte',null),null,.85,'valerte');
+ else if(k==='age')jouer(voixDe('vage',null),null,.85,'vage');
+ else if(/^form/.test(k)&&VNE_T){const t=VNE_T;VNE_T='';jouer(voixDe('vne',{type:t}),e,.8,'vne')}
+ const l=SONS[k];if(!l||!l.length||!ac_||muet)return;const t=ac_.currentTime,d=DEL[clef]||DEL[String(clef).split('_')[0]]||.06;if(t-(DER[clef]||-9)<d||VOIX>26)return;const p=lieuS(e);if(!p||p[0]<=0)return;DER[clef]=t;
  const i=Math.random()*l.length|0,go=b=>{if(!b||ac_.currentTime-t>.3)return;const s=ac_.createBufferSource(),q=ac_.createGain(),n=ac_.createStereoPanner();s.buffer=b;s.playbackRate.value=clef==='vsel'||clef==='ordre'?1:.94+Math.random()*.12;q.gain.value=v*p[0]*(FORT[k]||.7);n.pan.value=p[1];s.connect(q).connect(n).connect(SM);VOIX++;s.onended=()=>VOIX--;s.start()};
  SD[k+i]!==undefined?go(SD[k+i]):decode(k,i).then(go)}
 /* Church bell, made of a few harmonics */
 function cloche(e,v=.16){if(!ac_||muet)return;const p=lieuS(e),t=ac_.currentTime;if(!p||t-(DER.cl||-9)<2)return;DER.cl=t;for(const[f,a,d]of[[1,1,2.6],[2,.6,1.9],[2.4,.45,1.5],[3,.3,1.1],[4.5,.18,.7],[.5,.5,3]]){const o=ac_.createOscillator(),q=ac_.createGain();o.frequency.value=392*f;q.gain.setValueAtTime(0,t);q.gain.linearRampToValueAtTime(v*a*p[0],t+.006);q.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(q).connect(SM);o.start();o.stop(t+d)}}
 function son(f,d,v,e){if(muet||!ac_||(e&&!visible(e)))return;const o=ac_.createOscillator(),q=ac_.createGain();o.type='triangle';o.frequency.value=f;q.gain.setValueAtTime(v,ac_.currentTime);q.gain.exponentialRampToValueAtTime(.0001,ac_.currentTime+d);o.connect(q).connect(SM);o.start();o.stop(ac_.currentTime+d)}
 const SBAT={univ:'library',eglise:'temple',foyer:'civ_center',case_:'house',grenier:'farmstead',moulin:'farmstead',cour:'barracks',forge:'forge',atelier:'forge',tour:'tower',chateau:'fortress',temple:'temple',mur:'wall',porte:'gate',champ:'field'};
-function sonSel(){const c=sel[0];if(!c||c.eq)return;if(c.b)return c.type==='eglise'&&c.prog>=1?(cloche(null,.09),jouer('s_eglise',null,1.2,'s_')):jouer(c.prog<1?'marteau':'s_'+SBAT[c.type],null,c.type==='chateau'?1.5:c.type==='case_'||c.type==='case'?1.4:.9,'s_');if(U[c.type].engin)return jouer('machine',null,.5,'vsel');if(U[c.type].monte)jouer('cheval',null,.4);jouer('vsel',null)}
+function voixDe(k,u){const t=typeof u==='string'?u:u&&u.type,d=U[t],g=!d?'':t==='eclaireur'?'ecl':t==='batisseur'?'vil':d.engin?'sie':d.foi?'moi':d.monte?'cav':d.pe?'arc':'inf';return g&&SONS[k+'_'+g]&&SONS[k+'_'+g].length?k+'_'+g:k}
+function sonSel(){const c=sel[0];if(!c||c.eq)return;if(c.b)return c.type==='eglise'&&c.prog>=1?(cloche(null,.09),jouer('s_eglise',null,1.2,'s_')):jouer(c.prog<1?'marteau':'s_'+SBAT[c.type],null,c.type==='chateau'?1.5:c.type==='case_'||c.type==='case'?1.4:.9,'s_');if(U[c.type].engin)return voixSiege('vsel'),jouer('machine',null,.5,'machine');if(U[c.type].monte)jouer('cheval',null,.4);jouer(voixDe('vsel',c),null)}
 /* sounds/effects/attaque.N.ogg: the Franks' battle cry; without it, the ordinary reply */
-function sonOrdre(l,o){const u=l.find(u=>U[u.type]&&!U[u.type].engin);if(!u)return jouer('machine',null,.5,'ordre');if(U[u.type].monte)jouer('cheval',null,.4);jouer({attaque:u.type==='moine'?'vsoin':CRI(),assaut:CRI(),batir:'vbatir',recolte:'vrec',chasse:'vchasse',garnir:'vabri'}[o]||'valler',null,.75,'ordre')}
-const CRI=()=>SONS.attaque&&SONS.attaque.length?'attaque':'vatt';
+function sonOrdre(l,o){const u=l.find(u=>U[u.type]&&!U[u.type].engin);if(!u)return voixSiege(o==='attaque'||o==='assaut'?'vatt':'valler'),jouer('machine',null,.5,'machine');if(U[u.type].monte)jouer('cheval',null,.4);
+ const vk=(k,f)=>{const v=voixDe(k,u);return SONS[v]&&SONS[v].length?v:f},base={attaque:u.type==='moine'?'vsoin':CRI(),assaut:CRI(),batir:'vbatir',recolte:'vrec',chasse:'vchasse',garnir:'vabri'}[o];
+ const k=o==='reparer'?vk('vrep',vk('vbatir','vbatir')):o==='ferme'?vk('vferme',vk('vrec','vrec')):o==='bois'?vk('vbois',vk('vrec','vrec')):o==='mine'?vk('vmine',vk('vrec','vrec')):base||'valler';
+ jouer(voixDe(k,u),null,.75,'ordre')}
+const CRI=()=>SONS.attaque&&SONS.attaque.length&&!ENREG.estRemplace('vatt')?'attaque':'vatt';
+/* siege engines: the noise of the machine, and the crew's voice when somebody recorded one */
+const voixSiege=k=>{if(SONS[k+'_sie']&&SONS[k+'_sie'].length)jouer(k+'_sie',null,.75,k==='vsel'?'vsel':'ordre')};
 const sonRec={bois:'bois',pierre:'pierre',cuivre:'cuivre',baie:'baie',viande:'viande'};
 /* one tool strike per gesture: when the gesture's phase passes the hit point */
 function geste(u,k){if(!ac_||muet)return;const p=u.tp;if(u.tq<.45&&p>=.45)jouer(k,u);u.tq=p}
@@ -88,7 +100,7 @@ function donner(u,o,file){if(file&&!['rien','recolte','tenir','patrouille','expl
 function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode==='assaut'||c&&c.eq===1;
  if(!us.length){for(const b of sel)if(b.b&&!b.eq&&B[b.type].forme){b.ral={x,y,gis:c&&c.gis?c:null};son(300,.08,.04)}return}
  if(us.every(u=>u.type==='moine')){const r=reliqPres(x,y),d=c&&c.b&&!c.eq&&(c.type==='univ'||c.type==='eglise')&&us.filter(u=>u.rel);if(r||blesse(c)||d&&d.length){EQP=0;sonOrdre(us,'aller');S.ping={x,y,t:S.t,c:'#8ff0a8'};if(r){const u=us.slice().sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y)).find(u=>!u.rel);if(u)donner(u,{k:'relique',r},file)}else if(d&&d.length)d.forEach(u=>donner(u,{k:'relique',r:u.rel},file));else us.forEach(u=>u!==c&&donner(u,{k:'soigner',c},file));return}}
- EQP=0;sonOrdre(us,c&&c.eq===1?'attaque':mode==='assaut'?'assaut':us[0].type!=='batisseur'?'aller':c&&c.bete&&!c.gis?'chasse':c&&c.gis?'recolte':c&&c.b?'batir':'aller');S.ping={x,y,t:S.t,c:rouge?'#ff6b81':'#ffe9a8'};
+ EQP=0;sonOrdre(us,c&&c.eq===1?'attaque':mode==='assaut'?'assaut':us[0].type!=='batisseur'?'aller':c&&c.bete&&!c.gis?'chasse':c&&c.gis?(c.type==='bois'?'bois':c.type==='or'||c.type==='pier'?'mine':c.vis==='champ'?'ferme':'recolte'):c&&c.b?(c.prog<1?'batir':c.pv<c.max?'reparer':'aller'):'aller');S.ping={x,y,t:S.t,c:rouge?'#ff6b81':'#ffe9a8'};
  us.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
  const ar=us.filter(u=>U[u.type].arme);
  if(ar.length&&ar.length===us.length&&!(c&&c.eq===1&&!c.bete)&&!(c&&c.bete&&!c.gis)&&mode!=='patrouille'){const q=casesPres(x,y,1)[0],l=q?lancer(us,mode==='assaut'?'assaut':'aller',...(passable(x|0,y|0)?[x,y]:q),FORM,file):[];S.pts={t:S.t,l};return}
@@ -106,10 +118,10 @@ function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode
 function cibler(mx,my,c,file){const m=modeA;if(!file)modeA=false;
  if(m==='ral')return ordonner(mx,my,c);
  if(m==='reparer'){if(c&&c.b&&!c.eq&&(c.prog<1||c.pv<c.max))return ordonner(mx,my,c,null,file);modeA=m;return dire('Pick a damaged building or one under construction')}
- if(m==='garnir'){const l=sel.filter(u=>u.u&&!u.eq&&abrite(c,u));if(!l.length){modeA=m;return dire('Pick your own Hearth, Watchtower or Castle')}son(300,.08,.04);return l.forEach(u=>donner(u,{k:'garnir',c},file))}
+ if(m==='garnir'){const l=sel.filter(u=>u.u&&!u.eq&&abrite(c,u));if(!l.length){modeA=m;return dire('Pick your own Hearth, Watchtower or Castle')}sonOrdre(l,'garnir');return l.forEach(u=>donner(u,{k:'garnir',c},file))}
  if(m==='sol')return viserSol(mx,my,file);
- if(m==='suivre'){const l=sel.filter(u=>u.u&&!u.eq&&u!==c);if(!c||!(c.u||c.bete)||c.gis||!l.length){modeA=m;return dire('Pick a unit or an animal to follow')}jouer('ordre');S.ping={x:c.x,y:c.y,t:S.t,c:'#ffe9a8'};return l.forEach(u=>donner(u,{k:'suivre',c},file))}
- if(m==='soigner'){const l=sel.filter(u=>u.type==='moine'&&!u.eq&&u!==c);if(!blesse(c)){modeA=m;return dire('Pick one of your wounded units')}S.ping={x:c.x,y:c.y,t:S.t,c:'#8ff0a8'};return l.forEach(u=>donner(u,{k:'soigner',c},file))}
+ if(m==='suivre'){const l=sel.filter(u=>u.u&&!u.eq&&u!==c);if(!c||!(c.u||c.bete)||c.gis||!l.length){modeA=m;return dire('Pick a unit or an animal to follow')}jouer(SONS.vsuit&&SONS.vsuit.length?voixDe('vsuit',l[0]):voixDe('valler',l[0]),null,.75,'ordre');S.ping={x:c.x,y:c.y,t:S.t,c:'#ffe9a8'};return l.forEach(u=>donner(u,{k:'suivre',c},file))}
+ if(m==='soigner'){const l=sel.filter(u=>u.type==='moine'&&!u.eq&&u!==c);if(!blesse(c)){modeA=m;return dire('Pick one of your wounded units')}if(l.length)sonOrdre(l,'attaque');S.ping={x:c.x,y:c.y,t:S.t,c:'#8ff0a8'};return l.forEach(u=>donner(u,{k:'soigner',c},file))}
  ordonner(mx,my,c&&c.eq===1?c:null,m,file)}
 const jeteurs=()=>sel.filter(u=>u.u&&!u.eq&&(u.type==='trebuchet'||u.type==='onagre'));
 function viserSol(x,y,file){const l=jeteurs();for(const u of l)donner(u,{k:'sol',x,y,f:1},file);if(l.length){son(200,.1,.06);S.ping={x,y,t:S.t,c:'#ff6b81'}}}
@@ -129,3 +141,6 @@ cv.onmousedown=e=>{if(!S||S.fin)return;
  if(place){const[a,b]=casePlace();if(!posable(a,b))return jouer('erreur'),dire('Invalid location');const t=place;if(!peut(0,B[t].c)){place=null;enSerie=false;return dire(manqueRes(0,B[t].c))}payer(0,B[t].c);if(t==='porte')for(let i=0;i<4;i++){const m=S.bloc[ORI?I(a,b+i):I(a+i,b)];if(m&&m.type==='mur'){m.vif=false;S.r[0].pier+=5}}const n=batir(0,t,a,b,false,ORI);sel.filter(u=>u.type==='batisseur').forEach(u=>donner(u,{k:'batir',c:n},enSerie||e.shiftKey));enSerie=e.shiftKey||e.ctrlKey;jouer('marteau');if(!enSerie){place=null;menu=''}return}
  if(modeA){if(dd)cibler(mx,my,sous(x,y,modeA==='suivre',modeA!=='suivre'&&modeA!=='soigner'),e.shiftKey);return}
  glisse={x,y}};
+/* new spoken lines: the type of a trained unit, and the stance or follow order that was just given to the player's units */
+(()=>{const u0=unite;unite=function(eq,type,x,y){const r=u0(eq,type,x,y);if(eq===0)VNE_T=type;return r}})();
+(()=>{const o0=ordre,vu=new WeakMap;ordre=function(u,o){const r=o0(u,o);if(u&&u.eq===0){if(o&&o.k==='suivre')jouer(voixDe('vsuit',u),u,.75,'vsuit');const a=u.att;if(a==='imm'&&vu.get(u)!=='imm')jouer(voixDe('vgarde',u),u,.75,'vgarde');vu.set(u,a)}return r}})();

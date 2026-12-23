@@ -4,15 +4,16 @@ import { createHash } from 'node:crypto';
 import { fake } from './fake-github.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
-import { relay, server, limiter, check, chat, ballot, faces } from './server.mjs';
+import { relay, server, limiter, check, chat, ballot, faces, Refused } from './server.mjs';
+import { community, Refused as CommunityRefused } from './community.mjs';
 const { lire } = createRequire(import.meta.url)('../.github/scripts/votes.js');
 const I = 'me/inbox', P = 'me/game', g = fake(), api = await g.listen();
 g.seed(I, { 'README.md': 'x' });
 g.seed(P, { 'units/03-animals.js': 'old', 'build.mjs': 'b', '.github/workflows/x.yml': 'w', 'ui/README.md': '1', 'maps/README.md': '2', 'order.json': '[]', 'relay/server.mjs': 's' });
-const box = relay({ inbox: I, pub: P, admins: ['Boss'], token: 'secret', api }), file = `${fs.mkdtempSync(`${os.tmpdir()}/ashes-`)}/chat.jsonl`, KEY = 'k'.repeat(20), room = chat(file), notes = chat(file + '.notes'), avatars = faces(file + '.faces'), votes = ballot(file + '.votes'), s = server(box, { allow: limiter({ each: 6 }), takes: limiter({ each: 10 }), room, notes, avatars, votes, key: () => KEY });
+const box = relay({ inbox: I, pub: P, admins: ['Boss'], token: 'secret', api }), file = `${fs.mkdtempSync(`${os.tmpdir()}/ashes-`)}/chat.jsonl`, KEY = 'k'.repeat(20), room = chat(file), notes = chat(file + '.notes'), avatars = faces(file + '.faces'), votes = ballot(file + '.votes'), cbase = file + '.com', com = community(cbase, { limiter, cost: 1024 }), s = server(box, { allow: limiter({ each: 6 }), takes: limiter({ each: 10 }), room, notes, avatars, votes, key: () => KEY, com, knock: limiter({ each: 1000, all: Infinity }) });
 await new Promise(ok => s.listen(0, '127.0.0.1', ok));
 const url = `http://127.0.0.1:${s.address().port}/`, b64 = t => Buffer.from(t).toString('base64'), jpg = Buffer.from([0xff, 0xd8, 1, 2, 3]).toString('base64');
-const send = async (d, raw) => { const r = await fetch(url, { method: 'POST', body: raw ?? JSON.stringify(d) }); return [r.status, await r.json()]; };
+const send = async (d, raw, from) => { const r = await fetch(url, { method: 'POST', ...(from && { headers: { 'x-real-ip': from } }), body: raw ?? JSON.stringify(d) }); return [r.status, await r.json()]; };
 const ok = { cat: 'bugs', what: 'My ram goes through @wall <img src=x> closes #3\n## Description', nick: 'Zoé', version: 'v16', log: 'LOGTEXT', shot: jpg };
 const f = (name, t = 'new') => ({ ...ok, source: 'me, MIT', files: [{ name, data: b64(t) }] });
 const jph = t => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.from('JFIF' + t), Buffer.from([0xff, 0xd9])]);
@@ -128,5 +129,207 @@ const seen = async (x = '') => (await (await fetch(`${url}?chat=1${x}`)).json())
 assert.equal((await send({ do: 'say', nick: '', text: 'hi' }))[0], 400); for (const t of ['one', 'two', 'three']) assert.equal((await send({ do: 'say', nick: 'Zoé', text: t, ...(t === 'one' && { face: f3 }), ...(t === 'two' && { face: 'bad' }) }))[0], 200);
 assert.equal((await send({ do: 'hide', id: 2 }))[0], 403); assert.equal((await send({ do: 'hide', id: 2, key }))[0], 200); assert.deepEqual((await seen()).messages.map(m => m.text), ['one', 'three']); assert.equal((await seen()).messages[0].face, f3); assert.ok((await seen()).messages[1].face === undefined); assert.equal((await seen('&before=3')).messages.length, 1);
 fs.appendFileSync(file, '\n{"id":9,"te'); const again = chat(file); assert.equal(again.read().messages.length, 2); assert.equal(again.say('four', 'Max').id, 4); assert.equal(chat(file).read().messages.length, 3);
+// accounts, topics and voice packs
+{
+  assert.equal(Refused, CommunityRefused);
+  const PW = { Alice: 'AlicePass1234', Bob: 'BobPass12345', Carol: 'CarolPass123', Dave: 'DavePass1234', Eve: 'EvePass12345' }, mail = n => `${n.toLowerCase()}@example.com`;
+  const ret = async (path, token) => { const r = await fetch(url + path, { headers: token ? { authorization: `Bearer ${token}` } : {} }); return [r.status, await r.json()]; };
+  const wav = seconds => { const n = Math.round(seconds * 48000), b = Buffer.alloc(44 + n); b.write('RIFF', 0, 'latin1'); b.writeUInt32LE(36 + n, 4); b.write('WAVE', 8, 'latin1'); b.write('fmt ', 12, 'latin1'); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(24000, 24); b.writeUInt32LE(48000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36, 'latin1'); b.writeUInt32LE(n, 40); return b; };
+  const data = b => b.toString('base64');
+
+  // signup: checks, normalised email, unique nickname (NFKC, case), 5 per hour
+  assert.equal((await send({ do: 'signup', mail: mail('Alice'), nick: 'Alice', pass: PW.Alice }))[0], 400);
+  assert.equal((await send({ do: 'signup', mail: 'nope', nick: 'Alice', pass: PW.Alice, ok: true }))[0], 400);
+  assert.equal((await send({ do: 'signup', mail: mail('Alice'), nick: 'A', pass: PW.Alice, ok: true }))[0], 400);
+  assert.equal((await send({ do: 'signup', mail: mail('Alice'), nick: 'Alice', pass: '123456789', ok: true }))[0], 400);
+  const [stAlice, alice] = await send({ do: 'signup', mail: '  Alice@Example.COM ', nick: 'Alice', pass: PW.Alice, ok: true });
+  assert.equal(stAlice, 200); assert.equal(alice.nick, 'Alice'); assert.match(alice.id, /^[0-9a-f]{12}$/); assert.match(alice.token, /^[A-Za-z0-9_-]{40,}$/);
+  const aId = alice.id, aTok = alice.token, accFile = fs.readFileSync(cbase + '.accounts', 'utf8');
+  assert.ok(!accFile.includes('AlicePass1234') && !accFile.includes(alice.token) && !accFile.includes('"token"'));
+  const [stDupMail, dupMail] = await send({ do: 'signup', mail: 'ALICE@EXAMPLE.COM', nick: 'Alicia', pass: 'AliciaPass123', ok: true });
+  assert.equal(stDupMail, 409); assert.equal(dupMail.error, 'This email already has an account.');
+  assert.equal((await send({ do: 'signup', mail: 'alicia@example.com', nick: 'alice', pass: 'AliciaPass123', ok: true }))[0], 409);
+  assert.equal((await send({ do: 'signup', mail: 'alicia2@example.com', nick: '\uFF21lice', pass: 'AliciaPass123', ok: true }))[0], 409);
+  const bob = (await send({ do: 'signup', mail: mail('Bob'), nick: 'Bob', pass: PW.Bob, ok: true }))[1], carol = (await send({ do: 'signup', mail: mail('Carol'), nick: 'Carol', pass: PW.Carol, ok: true }))[1], dave = (await send({ do: 'signup', mail: mail('Dave'), nick: 'Dave', pass: PW.Dave, ok: true }))[1], eve = (await send({ do: 'signup', mail: mail('Eve'), nick: 'Eve', pass: PW.Eve, ok: true }))[1];
+  for (const u of [bob, carol, dave, eve]) assert.match(u.id, /^[0-9a-f]{12}$/);
+  assert.equal((await send({ do: 'signup', mail: 'frank@example.com', nick: 'Frank', pass: 'FrankPass1234', ok: true }))[0], 429);
+
+  // login: same failure message, unknown email still runs scrypt, sessions
+  const [stBad, bad] = await send({ do: 'login', mail: mail('Alice'), pass: 'WrongPass123' }); assert.equal(stBad, 401); assert.equal(bad.error, 'Wrong email or password.');
+  const [stUnk, unk] = await send({ do: 'login', mail: 'nobody@example.com', pass: 'Whatever1234' }); assert.equal(stUnk, 401); assert.deepEqual(unk, bad);
+  const [, alice2] = await send({ do: 'login', mail: ' ALICE@EXAMPLE.COM ', pass: PW.Alice }); assert.equal(alice2.nick, 'Alice'); assert.equal(alice2.id, aId);
+  assert.equal((await send({ do: 'logout', token: alice2.token }))[0], 200); assert.equal((await send({ do: 'me', token: alice2.token }))[0], 401);
+  const [stMe, me] = await send({ do: 'me', token: aTok }); assert.equal(stMe, 200); assert.deepEqual(me, { nick: 'Alice', id: aId, mail: 'alice@example.com' });
+  assert.equal((await send({ do: 'me' }))[0], 401);
+
+  // block: wrong password stays generic, good password shows blocked, sessions cut
+  const [, daveTok] = await send({ do: 'login', mail: mail('Dave'), pass: PW.Dave });
+  assert.equal((await send({ do: 'block', id: dave.id, on: true }))[0], 403);
+  assert.equal((await send({ do: 'block', id: dave.id, on: true, key }))[0], 200);
+  assert.equal((await send({ do: 'me', token: daveTok.token }))[0], 401);
+  const [stDw, dw] = await send({ do: 'login', mail: mail('Dave'), pass: 'WrongPass123' }); assert.equal(stDw, 401); assert.equal(dw.error, 'Wrong email or password.');
+  const [stDb, db] = await send({ do: 'login', mail: mail('Dave'), pass: PW.Dave }); assert.equal(stDb, 403); assert.equal(db.error, 'This account is blocked.');
+  assert.equal((await send({ do: 'block', id: dave.id, on: false, key }))[0], 200);
+  const [, dNew] = await send({ do: 'login', mail: mail('Dave'), pass: PW.Dave }); assert.equal(dNew.nick, 'Dave');
+
+  // passwd: old password checked, other sessions cut
+  const [, cLogin] = await send({ do: 'login', mail: mail('Carol'), pass: PW.Carol });
+  assert.equal((await send({ do: 'passwd', token: cLogin.token, old: 'WrongOld1234', pass: 'CarolNewPass1' }))[0], 403);
+  assert.equal((await send({ do: 'passwd', token: cLogin.token, old: PW.Carol, pass: 'CarolNewPass1' }))[0], 200);
+  assert.equal((await send({ do: 'me', token: carol.token }))[0], 401); assert.equal((await send({ do: 'me', token: cLogin.token }))[0], 200);
+  assert.equal((await send({ do: 'login', mail: mail('Carol'), pass: PW.Carol }))[0], 401);
+  assert.equal((await send({ do: 'login', mail: mail('Carol'), pass: 'CarolNewPass1' }))[0], 200);
+
+  // admin list and one-time reset code, stored only as sha256
+  assert.equal((await send({ do: 'accounts' }))[0], 403);
+  const [stAcc, accs] = await send({ do: 'accounts', key }); assert.equal(stAcc, 200);
+  const accA = accs.accounts.find(a => a.id === aId); assert.deepEqual(Object.keys(accA).sort(), ['blocked', 'id', 'mail', 'nick', 't']); assert.equal(accA.mail, 'alice@example.com');
+  assert.equal((await send({ do: 'resetpass', id: aId }))[0], 403);
+  const [stRst, rst] = await send({ do: 'resetpass', id: aId, key }); assert.equal(stRst, 200); assert.match(rst.code, /^[0-9a-f]{32}$/);
+  assert.ok(!fs.readFileSync(cbase + '.accounts', 'utf8').includes(rst.code));
+  assert.equal((await send({ do: 'newpass', mail: mail('Alice'), code: '0'.repeat(32), pass: 'AliceNewPass1' }))[0], 401);
+  assert.equal((await send({ do: 'newpass', mail: mail('Alice'), code: rst.code, pass: 'short' }))[0], 400);
+  assert.equal((await send({ do: 'newpass', mail: ' ALICE@example.com ', code: rst.code, pass: 'AliceNewPass1' }))[0], 200);
+  assert.equal((await send({ do: 'newpass', mail: mail('Alice'), code: rst.code, pass: 'AliceNewPass1' }))[0], 401);
+  assert.equal((await send({ do: 'me', token: aTok }))[0], 401);
+  assert.equal((await send({ do: 'login', mail: mail('Alice'), pass: PW.Alice }))[0], 401);
+  const [, aNew] = await send({ do: 'login', mail: mail('Alice'), pass: 'AliceNewPass1' }); assert.equal(aNew.nick, 'Alice');
+
+  // topics: account needed, replies, ownership, deletion by author or admin
+  assert.equal((await send({ do: 'topic', title: 'No account', text: 'hello', cat: '' }))[0], 401);
+  assert.equal((await send({ do: 'topic', token: aNew.token, title: 'abc', text: 'hello', cat: '' }))[0], 400);
+  assert.equal((await send({ do: 'topic', token: aNew.token, title: 'Valid title', text: 'hello', cat: 'zzz' }))[0], 400);
+  const [stT1, t1] = await send({ do: 'topic', token: aNew.token, title: 'First topic', text: 'Hello **world**', cat: 'gameplay', face: f3 });
+  assert.equal(stT1, 200); assert.match(t1.id, /^[0-9a-f]{12}$/);
+  assert.deepEqual([t1.title, t1.cat, t1.nick, t1.uid, t1.face, t1.replies, t1.up, t1.down, t1.mine, t1.text], ['First topic', 'gameplay', 'Alice', aId, f3, 0, 0, 0, 0, 'Hello **world**']);
+  const [, t3] = await send({ do: 'topic', token: aNew.token, title: 'To delete', text: 'delete me', cat: '' });
+  const [, t4] = await send({ do: 'topic', token: aNew.token, title: 'Alice remains', text: 'I remain here', cat: 'bugs' });
+  const [stR1, r1] = await send({ do: 'reply', token: bob.token, on: t1.id, text: 'First reply from Bob', face: f3 });
+  assert.equal(stR1, 200); assert.deepEqual([r1.nick, r1.uid, r1.face, r1.text], ['Bob', bob.id, f3, 'First reply from Bob']);
+  const [, r2] = await send({ do: 'reply', token: bob.token, on: t1.id, text: 'Second reply from Bob' });
+  assert.equal((await send({ do: 'reply', token: bob.token, on: t1.id, text: '' }))[0], 400);
+  assert.equal((await send({ do: 'reply', token: bob.token, on: '0'.repeat(12), text: 'x' }))[0], 404);
+  const [stTl, tl] = await ret('?topics=1'); assert.equal(stTl, 200); assert.equal(tl.topics[0].id, t1.id);
+  const lt1 = tl.topics.find(x => x.id === t1.id); assert.deepEqual([lt1.replies, lt1.up, lt1.mine], [2, 0, 0]); assert.ok(!JSON.stringify(tl).includes('@example.com'));
+  const [stTd, td] = await ret('?topic=' + t1.id); assert.equal(stTd, 200); assert.equal(td.topic.text, 'Hello **world**'); assert.deepEqual(td.replies.map(r => r.id), [r1.id, r2.id]); assert.ok(!JSON.stringify(td).includes('@example.com'));
+  assert.equal((await ret('?topic=zzz'))[0], 404);
+  assert.equal((await send({ do: 'untopic', id: t1.id, token: bob.token }))[0], 403);
+  assert.equal((await send({ do: 'untopic', id: t3.id, token: aNew.token }))[0], 200); assert.equal((await ret('?topic=' + t3.id))[0], 404);
+  const [, t2] = await send({ do: 'topic', token: bob.token, title: 'Bob topic', text: 'Bob body', cat: 'sounds', face: 'xyz' }); assert.equal(t2.face, '');
+  const [, ra] = await send({ do: 'reply', token: aNew.token, on: t2.id, text: 'Alice reply remains' });
+  const [, rb] = await send({ do: 'reply', token: bob.token, on: t2.id, text: 'Bob reply removed by admin' });
+  assert.equal((await send({ do: 'unreply', on: t2.id, id: rb.id, token: aNew.token }))[0], 403);
+  assert.equal((await send({ do: 'unreply', on: t2.id, id: ra.id, token: bob.token }))[0], 403);
+  assert.equal((await send({ do: 'unreply', on: t2.id, id: rb.id, token: bob.token }))[0], 200);
+  const [, rb2] = await send({ do: 'reply', token: bob.token, on: t2.id, text: 'Bob reply removed by admin' });
+  assert.equal((await send({ do: 'unreply', on: t2.id, id: rb2.id }))[0], 401);
+  assert.equal((await send({ do: 'unreply', on: t2.id, id: rb2.id, key }))[0], 200);
+  assert.deepEqual((await ret('?topic=' + t2.id))[1].replies.map(r => r.id), [ra.id]);
+  assert.equal((await send({ do: 'untopic', id: t1.id }))[0], 401);
+  assert.equal((await send({ do: 'untopic', id: t1.id, key }))[0], 200); assert.equal((await ret('?topic=' + t1.id))[0], 404);
+  assert.equal((await send({ do: 'like', kind: 'topic', id: t2.id, v: 1 }))[0], 401);
+  assert.equal((await send({ do: 'like', token: aNew.token, kind: 'topic', id: t2.id, v: 5 }))[0], 400);
+  assert.equal((await send({ do: 'like', token: aNew.token, kind: 'post', id: t2.id, v: 1 }))[0], 400);
+  assert.equal((await send({ do: 'like', token: aNew.token, kind: 'topic', id: '0'.repeat(12), v: 1 }))[0], 404);
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'topic', id: t2.id, v: 1 }))[1], { up: 1, down: 0, mine: 1 });
+  assert.equal((await ret('?topics=1'))[1].topics.find(x => x.id === t2.id).mine, 0);
+  const [, tlm] = await ret('?topics=1', aNew.token); assert.deepEqual([tlm.topics.find(x => x.id === t2.id).up, tlm.topics.find(x => x.id === t2.id).mine], [1, 1]);
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'topic', id: t2.id, v: -1 }))[1], { up: 0, down: 1, mine: -1 });
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'topic', id: t2.id, v: 0 }))[1], { up: 0, down: 0, mine: 0 });
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'topic', id: t2.id, v: 1 }))[1], { up: 1, down: 0, mine: 1 });
+
+  // voice packs: consent, 3 per account, strict WAV, 90 lines, safe paths, votes
+  assert.equal((await send({ do: 'pack', token: aNew.token, name: 'No ok pack', face: f3 }))[0], 400);
+  assert.equal((await send({ do: 'pack', token: aNew.token, name: 'x', face: f3, ok: true }))[0], 400);
+  const [stP1, p1] = await send({ do: 'pack', token: aNew.token, name: 'Alice voice one', face: f3, ok: true }); assert.equal(stP1, 200); assert.match(p1.id, /^[0-9a-f]{12}$/);
+  const [, p2] = await send({ do: 'pack', token: aNew.token, name: 'Alice big pack', ok: true });
+  const [, p3] = await send({ do: 'pack', token: aNew.token, name: 'Alice empty pack', ok: true });
+  assert.equal((await send({ do: 'pack', token: aNew.token, name: 'Too many packs', ok: true }))[0], 409);
+  const [, pb] = await send({ do: 'pack', token: bob.token, name: 'Bob voice', face: f3, ok: true });
+  const wv = wav(0.5), short = wav(0.2);
+  assert.equal((await send({ do: 'packline', id: p1.id, line: 'hello', data: data(wv) }))[0], 401);
+  assert.equal((await send({ do: 'packline', token: bob.token, id: p1.id, line: 'hello', data: data(wv) }))[0], 403);
+  fs.writeFileSync(`${cbase}.voices/evil.wav`, 'keep');
+  assert.equal((await send({ do: 'packline', token: aNew.token, id: '../evil', line: 'hello', data: data(wv) }))[0], 404);
+  for (const badLine of ['Bad', '../evil', 'a', 'a' + 'b'.repeat(31)]) assert.equal((await send({ do: 'packline', token: aNew.token, id: p1.id, line: badLine, data: data(wv) }))[0], 400);
+  assert.equal(fs.readFileSync(`${cbase}.voices/evil.wav`, 'utf8'), 'keep');
+  const edit = fn => { const b = Buffer.from(wv); fn(b); return b; };
+  const badWavs = [Buffer.from('not a wav file at all'), edit(b => b.writeUInt32LE(16000, 24)), edit(b => b.writeUInt16LE(2, 22)), edit(b => b.writeUInt16LE(8, 34)), edit(b => b.writeUInt32LE(10, 40)), edit(b => b.writeUInt32LE(12, 4)), wav(0.1), wav(5)];
+  for (const b of badWavs) assert.equal((await send({ do: 'packline', token: aNew.token, id: p1.id, line: 'hello', data: data(b) }))[0], 400);
+  assert.equal((await send({ do: 'packline', token: aNew.token, id: p1.id, line: 'hello', data: '**notbase64**' }))[0], 400);
+  assert.equal((await send({ do: 'packline', token: aNew.token, id: p1.id, line: 'hello', data: data(wv) }))[0], 200);
+  const p1file = `${cbase}.voices/${p1.id}/hello.wav`; assert.deepEqual(fs.readFileSync(p1file), wv);
+  assert.equal((await send({ do: 'packline', token: aNew.token, id: p1.id, line: 'hello', data: data(short) }))[0], 200); assert.deepEqual(fs.readFileSync(p1file), short);
+  assert.equal((await send({ do: 'packline', token: aNew.token, id: p1.id, line: 'temp', data: data(wv) }))[0], 200);
+  assert.equal((await send({ do: 'unline', token: bob.token, id: p1.id, line: 'temp' }))[0], 403);
+  assert.equal((await send({ do: 'unline', token: aNew.token, id: p1.id, line: 'nope' }))[0], 404);
+  assert.equal((await send({ do: 'unline', token: aNew.token, id: p1.id, line: 'temp' }))[0], 200); assert.ok(!fs.existsSync(`${cbase}.voices/${p1.id}/temp.wav`));
+  const bobWav = wav(0.5); assert.equal((await send({ do: 'packline', token: bob.token, id: pb.id, line: 'hello', data: data(bobWav) }))[0], 200);
+  for (let i = 0; i < 90; i++) { const key = 'k' + 'abcdefghijklmnopqrstuvwxyz'[Math.floor(i / 26)] + 'abcdefghijklmnopqrstuvwxyz'[i % 26]; assert.equal((await send({ do: 'packline', token: aNew.token, id: p2.id, line: key, data: data(short) }))[0], 200); }
+  assert.equal((await send({ do: 'packline', token: aNew.token, id: p2.id, line: 'extra', data: data(short) }))[0], 409);
+  const [stPl, pl] = await ret('?packs=1'); assert.equal(stPl, 200); assert.ok(pl.packs.some(x => x.id === pb.id) && !pl.packs.some(x => x.id === p3.id)); assert.ok(!JSON.stringify(pl).includes('@example.com'));
+  const [, pla] = await ret('?packs=1', aNew.token); assert.ok(pla.packs.some(x => x.id === p3.id && x.lines.length === 0));
+  assert.equal((await send({ do: 'like', token: bob.token, kind: 'pack', id: pb.id, v: 1 }))[0], 403);
+  assert.equal((await send({ do: 'like', token: aNew.token, kind: 'pack', id: p1.id, v: 1 }))[0], 403);
+  assert.equal((await send({ do: 'like', token: aNew.token, kind: 'pack', id: pb.id, v: 5 }))[0], 400);
+  assert.equal((await send({ do: 'like', token: aNew.token, kind: 'pack', id: '0'.repeat(12), v: 1 }))[0], 404);
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'pack', id: pb.id, v: 1 }))[1], { up: 1, down: 0, mine: 1 });
+  const [, plv] = await ret('?packs=1', aNew.token); assert.equal(plv.packs[0].id, pb.id); assert.deepEqual([plv.packs[0].up, plv.packs[0].mine], [1, 1]);
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'pack', id: pb.id, v: -1 }))[1], { up: 0, down: 1, mine: -1 });
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'pack', id: pb.id, v: 0 }))[1], { up: 0, down: 0, mine: 0 });
+  assert.deepEqual((await send({ do: 'like', token: aNew.token, kind: 'pack', id: pb.id, v: 1 }))[1], { up: 1, down: 0, mine: 1 });
+  const vr = await fetch(`${url}?voice=${pb.id}&line=hello`); assert.equal(vr.status, 200); assert.equal(vr.headers.get('content-type'), 'audio/wav'); assert.equal(vr.headers.get('x-content-type-options'), 'nosniff'); assert.equal(vr.headers.get('content-security-policy'), "default-src 'none'"); assert.equal(vr.headers.get('cache-control'), 'public, max-age=300'); assert.equal(vr.headers.get('access-control-allow-origin'), '*'); assert.deepEqual(Buffer.from(await vr.arrayBuffer()), bobWav);
+  for (const badUrl of [`?voice=${encodeURIComponent('../x')}&line=hello`, `?voice=${pb.id}&line=${encodeURIComponent('../x')}`, `?voice=${pb.id}&line=hello.wav`, `?voice=${encodeURIComponent(pb.id + '/../' + p1.id)}&line=hello`]) assert.equal((await fetch(url + badUrl)).status, 404);
+  assert.equal((await send({ do: 'renpack', token: aNew.token, id: p1.id, name: 'Alice renamed' }))[0], 200);
+  assert.equal((await send({ do: 'renpack', token: bob.token, id: p1.id, name: 'Stolen name' }))[0], 403);
+  assert.equal((await ret('?packs=1'))[1].packs.find(x => x.id === p1.id).name, 'Alice renamed');
+  assert.equal((await send({ do: 'unpack', id: p3.id, token: bob.token }))[0], 403);
+  assert.equal((await send({ do: 'unpack', id: p3.id, token: aNew.token }))[0], 200); assert.ok(!fs.existsSync(`${cbase}.voices/${p3.id}`));
+  assert.equal((await send({ do: 'unpack', id: '../x', token: aNew.token }))[0], 404);
+  const [, ptmp] = await send({ do: 'pack', token: aNew.token, name: 'Alice temp pack', ok: true });
+  assert.equal((await send({ do: 'unpack', id: ptmp.id }))[0], 401);
+  assert.equal((await send({ do: 'unpack', id: ptmp.id, key }))[0], 200); assert.ok(!fs.existsSync(`${cbase}.voices/${ptmp.id}`));
+
+  // account nicknames are protected; with a token the account nickname is used and uid is kept
+  g.issues[P].push({ number: g.issues[P].length + 1, state: 'open', labels: ['mission'], title: 'm3', body: '' }); const m3 = g.issues[P].at(-1).number;
+  const [stSp, sp] = await send({ do: 'say', nick: 'Alice', text: 'spoof' }); assert.equal(stSp, 409); assert.equal(sp.error, 'This nickname belongs to an account: sign in to use it.');
+  assert.equal((await send({ do: 'say', token: 'bad-token', nick: 'alice', text: 'spoof' }))[0], 409);
+  assert.equal((await send({ do: 'take', nick: 'Alice', n: m3 }))[0], 409);
+  const [stSa, sa] = await send({ do: 'say', token: aNew.token, nick: 'Spoofed', text: 'real account message' }); assert.equal(stSa, 200); assert.deepEqual([sa.nick, sa.uid], ['Alice', aId]);
+  assert.equal((await send({ do: 'take', token: aNew.token, nick: 'Spoofed', n: m3 }))[0], 200);
+  assert.deepEqual((await bo()).find(i => i.n === m3).holder, { nick: 'Alice', face: '', uid: aId });
+
+  // leave: account, packs and votes erased; topics and replies stay as "former player"
+  assert.equal((await send({ do: 'leave', token: aNew.token, pass: 'WrongPass123' }, undefined, 'later'))[0], 403);
+  const [stLv, lv] = await send({ do: 'leave', token: aNew.token, pass: 'AliceNewPass1' }, undefined, 'later'); assert.equal(stLv, 200); assert.deepEqual(lv, { ok: true });
+  assert.equal((await send({ do: 'me', token: aNew.token }))[0], 401);
+  const [stGone, gone] = await send({ do: 'login', mail: mail('Alice'), pass: 'AliceNewPass1' }, undefined, 'later'); assert.equal(stGone, 401); assert.equal(gone.error, 'Wrong email or password.');
+  assert.ok(!(await send({ do: 'accounts', key }))[1].accounts.some(a => a.id === aId));
+  assert.ok(!fs.readFileSync(cbase + '.accounts', 'utf8').includes('alice@example.com'));
+  assert.ok(!fs.existsSync(`${cbase}.voices/${p1.id}`) && !fs.existsSync(`${cbase}.voices/${p2.id}`));
+  const [, lvTl] = await ret('?topics=1'); assert.equal(lvTl.topics.find(x => x.id === t4.id).nick, 'former player');
+  const [, lvTd] = await ret('?topic=' + t2.id); assert.equal(lvTd.replies.find(r => r.id === ra.id).nick, 'former player'); assert.equal(lvTd.topic.up, 0);
+  const [, lvPl] = await ret('?packs=1'); assert.equal(lvPl.packs.find(x => x.id === pb.id).up, 0); assert.ok(!lvPl.packs.some(x => x.id === p1.id || x.id === p2.id));
+
+  // files are read again after a restart
+  // after ten wrong passwords the right one is refused too, until the hour has passed; a damaged file is kept aside
+  { let clock = 1e12; const b = cbase + '-door', c = community(b, { limiter, cost: 1024, now: () => clock }), who = { mail: 'door@example.com', pass: 'CorrectPass12' };
+    await c.post({ do: 'signup', nick: 'Door', ok: true, ...who }, 'a');
+    for (let i = 0; i < 10; i++) await assert.rejects(c.post({ do: 'login', mail: who.mail, pass: 'WrongPass' + i }, 'z'), { status: 401 });
+    await assert.rejects(c.post({ do: 'login', ...who }, 'z'), { status: 429 });
+    assert.ok((await c.post({ do: 'login', ...who }, 'other')).token);
+    clock += 36e5 + 1; assert.ok((await c.post({ do: 'login', ...who }, 'z')).token);
+    fs.writeFileSync(b + '.accounts', '{broken'); community(b, { limiter, cost: 1024, now: () => clock });
+    assert.equal(fs.readFileSync(`${b}.accounts.broken-${clock}`, 'utf8'), '{broken'); }
+  const com2 = community(cbase, { limiter, cost: 1024 });
+  assert.deepEqual(com2.session(bob.token), { id: bob.id, nick: 'Bob' }); assert.equal(com2.session(aNew.token), null);
+  const bobAgain = await com2.post({ do: 'login', mail: mail('Bob'), pass: PW.Bob }, '127.0.0.1'); assert.equal(bobAgain.nick, 'Bob');
+  assert.equal((await com2.post({ do: 'login', mail: mail('Carol'), pass: 'CarolNewPass1' }, '127.0.0.1')).nick, 'Carol');
+  const acc2 = await com2.post({ do: 'accounts' }, '127.0.0.1', true); assert.ok(acc2.accounts.some(a => a.id === bob.id) && !acc2.accounts.some(a => a.id === aId));
+  const tp2 = com2.topics(bobAgain.token).topics; assert.equal(tp2.find(x => x.id === t4.id).nick, 'former player'); assert.equal(tp2.find(x => x.id === t2.id).up, 0);
+  const pk2 = com2.packs(bobAgain.token).packs; assert.equal(pk2.find(x => x.id === pb.id).up, 0); assert.ok(!pk2.some(x => x.id === p1.id));
+  assert.deepEqual(com2.voice(pb.id, 'hello'), bobWav);
+  for (const ext of ['.accounts', '.topics', '.voices.json']) assert.ok(!fs.existsSync(cbase + ext + '.new'));
+}
 for (let i = 0; i < 12; i++) await send({ do: 'list', key: 'bad' + i }); assert.equal((await send({ do: 'list', key }))[0], 429);
-fs.rmSync(file); fs.rmSync(file + '.votes'); fs.rmSync(file + '.notes'); fs.rmSync(file + '.faces', { recursive: true, force: true }); fs.rmSync(file + '.many', { recursive: true, force: true }); s.close(); g.s.close(); s.closeAllConnections(); g.s.closeAllConnections(); console.log('relay: all tests passed');
+fs.rmSync(file); fs.rmSync(file + '.votes'); fs.rmSync(file + '.notes'); fs.rmSync(file + '.faces', { recursive: true, force: true }); fs.rmSync(file + '.many', { recursive: true, force: true }); fs.rmSync(cbase + '.accounts', { force: true }); fs.rmSync(cbase + '.topics', { force: true }); fs.rmSync(cbase + '.voices.json', { force: true }); fs.rmSync(cbase + '.voices', { recursive: true, force: true }); s.close(); g.s.close(); s.closeAllConnections(); g.s.closeAllConnections(); console.log('relay: all tests passed');

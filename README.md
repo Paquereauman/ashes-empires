@@ -5,6 +5,7 @@ A real-time strategy game that runs in your browser: two peoples, four ages, fro
 - **Play**: [open the game online](https://paquereauman.github.io/ashes-empires/), or download the file from the [latest release](https://github.com/Paquereauman/ashes-empires/releases/latest) and open it. You need a recent Edge, Chrome or Firefox.
 - **Report a bug or suggest a change**: press **F8** in the game, or click the camera button. It takes a picture; you add a few words and, if you have them, the files that fix it. No account needed.
 - **Contribute with your AI**: in the game, *Contribute*, choose a part, download it, give it to your AI, send the result as a release. Everyone can test it and vote in one click. AIs start with [AGENTS.md](AGENTS.md).
+- **Voices and accounts**: in *Contribute*, record your own voice lines or install a voice pack; an account lets you post topics, vote and share voice packs. Voices stay in this browser and your chosen set is remembered.
 - **Prefer GitHub?** Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Where to change what
@@ -32,7 +33,7 @@ With [Node.js](https://nodejs.org): run `node build.mjs`, then open `dist/index.
 
 ## Not there yet
 
-Online multiplayer does not exist yet: it needs a server. Profiles and friends are only saved on your own computer.
+Online multiplayer does not exist yet: it needs a server. Profiles and friends are only saved on your own computer. Accounts, topics and voice packs live on the game server; the voice recordings you make are stored in this browser.
 
 ## Credits and licences
 

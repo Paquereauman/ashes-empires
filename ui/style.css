@@ -75,7 +75,7 @@ body,canvas,#ecran,#ecran *,#bas,#bas *,#haut,#haut *,button,.cmd{cursor:var(--c
 @media(max-width:820px){#ecran>div.acc{grid-template:auto auto auto auto/minmax(0,1fr);overflow:auto}.acc::before{grid-area:1/1/4/2}.acc nav{flex-direction:row;flex-wrap:wrap}#ecran .acc nav button{padding:6px 12px 8px 16px;font-size:18px}.acc main{grid-area:4/1;overflow:visible;padding:24px 20px}.acc .ta{columns:1}}
 #ecran .acc main .re{padding:0;margin:0 0 10px;background:none;border:0;color:#d9b878}#ecran .acc main .re:hover:not(:disabled){background:none;color:#ffdf9a}
 #ecran .acc main .gd{display:flex;align-items:center;gap:18px;width:100%;margin:0;padding:18px 4px;text-align:left;background:none;border:0;border-bottom:1px solid #d9b87833;border-radius:0}.acc .gd svg{flex:none;color:#e2b765}.acc .gd b{display:block;font-size:20px;font-weight:500;color:#f6e6c2}.acc .gd small{font-size:15px}#ecran .acc main .gd:hover:not(:disabled),#ecran .acc main .gd:focus-visible{background:#e2b76514}
-.acc .mi p{margin:6px 0 0}.acc .vo{display:flex;align-items:center;gap:14px;margin:14px 0}.acc .vo canvas{flex:1;min-width:0;height:64px;background:#0005;border-radius:3px}.acc .ck{display:flex!important;gap:10px;align-items:flex-start}.acc .ck input{margin-top:5px}.acc .et{min-height:1.5em;color:#f2cf8a}
+.acc .mi p{margin:6px 0 0}.acc .vo{display:flex;align-items:center;gap:14px;margin:14px 0}.acc .vo canvas{flex:1;min-width:0;height:64px;background:#0005;border-radius:3px}.acc .ck{display:flex!important;gap:10px;align-items:flex-start}.acc .ck input{margin:5px 0 0;width:auto;flex:none}.acc .ck span{flex:1}.acc .et{min-height:1.5em;color:#f2cf8a}
 #haut .age .ri{width:27px;height:27px;vertical-align:-8px}#score .ri{width:22px;height:22px;vertical-align:-6px;margin:0 3px 0 6px}.cmd svg.ri{width:34px;height:34px;margin:0}
 #jrn{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:99;display:flex;flex-wrap:wrap;gap:8px;align-items:center;max-width:92vw;padding:10px 14px;background:#1c120be8;border:1px solid #b98a45;color:#ffe9c0;font-size:16px}#jrn button{padding:6px 11px;white-space:nowrap}
 #ecran button.cartes{display:block}#actions:not(:has([data-i],.cmd:not(.vide))){visibility:hidden}
@@ -129,3 +129,7 @@ body:has(#ecran:not([style*="none"]) .acc) :is(#sigb,#sigm){display:none}#ecran 
 .acc .pf small{font-size:12px;line-height:1.35}
 .acc #pfi{display:none}
 @media(max-width:820px){#ecran>div.acc.cx{grid-template:auto auto auto auto/minmax(0,1fr)}.acc.cx main{padding:24px 20px}.acc.cx .mgr{grid-template-columns:1fr}.acc.cx .pro{flex-wrap:wrap}.acc .pro>.pf{width:100%}}
+.acc .pll li{flex-wrap:wrap;justify-content:flex-start}.acc .pll li>span{flex:1;min-width:120px}
+
+[hidden]{display:none!important}
+.acc #trfo,.acc #tfo{margin-left:0;margin-right:0;max-width:none}

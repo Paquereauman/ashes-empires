@@ -13,6 +13,8 @@ Reports may carry a sub-menu (`sub:<name>` label), a priority (`p1` to `p3`, cha
 
 Files can only replace files of the game folders. The build, the automations and the relay itself are out of reach; anything unknown goes to `suggestions/`. The game log is never published.
 
+Players with an account (email, unique nickname, password hashed with scrypt, sessions of 90 days) can open topics, reply to them and publish voice packs (WAV 24 kHz mono 16-bit, 0.2 to 4.5 seconds, 90 lines per pack, 3 packs per account) under their own nickname and licence CC BY-SA 3.0. Votes are one per account; accounts, topics and voice packs stay next to `CHAT_FILE` (`.accounts`, `.topics`, `.voices/`, `.voices.json`). Emails are only shown to their owner and to the admin, never in public lists or logs; an admin can block an account or give a one-time reset code. Signup, login, topics, replies and voice uploads are rate limited; without `CHAT_FILE` these orders answer 503.
+
 ## Settings
 
 Node 22, no dependencies: `node relay/server.mjs`, behind an HTTPS proxy that sets `X-Real-IP`.
@@ -24,7 +26,7 @@ Node 22, no dependencies: `node relay/server.mjs`, behind an HTTPS proxy that se
 | `ADMINS` | GitHub names allowed to approve, separated by commas |
 | `TOKEN_FILE` | file holding a fine-grained token limited to these two repositories: contents, issues and pull requests, read and write, and actions, read |
 | `KEY_FILE` | file holding the admin key of the game (16 characters or more); without it the Admin page is closed |
-| `CHAT_FILE` | where the discussion is kept; comments go in `.notes`, avatars in `.faces`; without it the discussion and pictures are closed |
+| `CHAT_FILE` | where the discussion is kept; comments go in `.notes`, avatars in `.faces`, accounts in `.accounts`, topics in `.topics` and voice packs in `.voices/` with `.voices.json`; without it the discussion, pictures and accounts are closed |
 | `VOTES_FILE` | where the votes are kept; without it there are no votes in the game |
 | `PORT` | 8097 by default, local only |
 
