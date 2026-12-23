@@ -1,0 +1,48 @@
+{
+ "gameplay": {"sub": [
+  ["numbers", "Costs, damage, technologies", ["gameplay/01-"]],
+  ["ages", "Ages and their choices", ["gameplay/07-"]],
+  ["rules", "Course of the game, sight", ["gameplay/06-", "gameplay/12-"]]]},
+ "units": {"sub": [
+  ["animals", "Animals", ["units/03-"]],
+  ["farms-relics", "Farms, places, relics", ["units/04-"]],
+  ["combat-monks", "Combat and monks", ["units/08-"]],
+  ["garrison", "Garrisons", ["units/09-"]]]},
+ "controls": {"sub": [
+  ["mouse-keyboard", "Mouse, keyboard, camera", ["controls/20-"]],
+  ["action-buttons", "Action buttons and orders", ["ui/18-"]]]},
+ "movement": {"sub": [
+  ["paths", "Paths", ["movement/04-", "movement/05-"]],
+  ["formations", "Formations", ["movement/10-"]],
+  ["engine", "Rust engine", ["engine/"]]]},
+ "ai": {"sub": [
+  ["opponent", "Strategy and difficulty levels", ["ai/11-"]]]},
+ "maps": {"sub": [
+  ["maps", "River and Arena", ["maps/02-"]]]},
+ "graphics": {"sub": [
+  ["buildings-props", "Buildings, trees, rocks", ["graphics/buildings-and-props/"]],
+  ["icons", "Icons", ["graphics/icons/"]],
+  ["terrain", "Ground", ["graphics/terrain/"]],
+  ["cursors", "Mouse pointers", ["graphics/cursors/"]],
+  ["home", "Home page picture", ["graphics/home/"]],
+  ["drawing", "Water, smoke, shadows", ["graphics/13-", "graphics/15-", "graphics/16-", "graphics/17-"]]]},
+ "animations": {"sub": [
+  ["models", "Animated units", ["animations/units/"]],
+  ["movements", "How they are played", ["animations/14-"]]]},
+ "sounds": {"sub": [
+  ["voices", "Voices of the units", ["sounds/effects/vatt", "sounds/effects/valler", "sounds/effects/vsel", "sounds/effects/vbatir", "sounds/effects/vrec", "sounds/effects/vchasse", "sounds/effects/vabri", "sounds/effects/vsoin"]],
+  ["buildings", "Sounds of the buildings", ["sounds/effects/s_", "sounds/effects/c_"]],
+  ["effects", "Fights, work, animals", ["sounds/effects/"]],
+  ["music", "Music", ["sounds/music/"]],
+  ["player", "How sounds are played", ["sounds/19-"]]]},
+ "ui": {"sub": [
+  ["bottom-bar", "Bottom bar", ["ui/18-"]],
+  ["home", "Home page", ["ui/22-", "ui/page"]],
+  ["game-menu", "Game menu, saves, help", ["ui/21"]],
+  ["contribute", "Contribute pages, camera button", ["ui/22b-", "ui/22c-"]],
+  ["style", "Colours, sizes, main loop", ["ui/style", "ui/23-"]]]},
+ "multiplayer": {"sub": [
+  ["simulation", "What must be shared between players", ["multiplayer/", "gameplay/06-", "ui/23-", "controls/20-"]]]},
+ "translations": {"sub": [
+  ["texts", "Files that contain the texts", ["translations/", "gameplay/01-", "gameplay/07-", "ui/18-", "ui/21", "ui/22"]]]}
+}

@@ -1,4 +1,5 @@
-const JOURS = 5, CATS = ['bugs', 'gameplay', 'units', 'controls', 'movement', 'ai', 'maps', 'graphics', 'animations', 'sounds', 'ui', 'multiplayer', 'translations'];
+// a vote lasts 3 days at most; it ends early, after 12 hours, once 5 people have voted and 3 in 4 agree
+const JOURS = 3, TOT = 12 * 36e5, ASSEZ = 5, NET = .75, RESERVE = 3, CATS = ['bugs', 'gameplay', 'units', 'controls', 'movement', 'ai', 'maps', 'graphics', 'animations', 'sounds', 'ui', 'multiplayer', 'translations'];
 const MARQUE = '<!-- ashes-robot:';
 
 // one comment per topic, updated in place
@@ -20,12 +21,24 @@ function lire(corps) {
   return { cat: cats[0], manque };
 }
 
-// Goes through every open suggestion: asks for what is missing, opens the vote, closes it after 5 days.
+// Goes through every open suggestion: asks for what is missing, opens the vote, closes it.
 // The state lives in the robot's own comment: <!-- end:date --> and <!-- sha:commit --> .
 async function sweep({ github, context, now = Date.now() }) {
   const repo = context.repo;
   for (const pr of await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', per_page: 100 }))
     await one(github, repo, pr, now).catch(e => { console.error(`#${pr.number}`, e); process.exitCode = 1; });
+  await libere(github, repo, now).catch(e => { console.error('tasks', e); process.exitCode = 1; });
+}
+
+// a task taken and left alone for 3 days goes back to everyone, unless a suggestion about it is open
+async function libere(github, repo, now) {
+  const prs = await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', per_page: 100 });
+  for (const i of await github.paginate(github.rest.issues.listForRepo, { ...repo, state: 'open', labels: 'taken', per_page: 100 })) {
+    if (i.pull_request || prs.some(p => new RegExp(`(Task |#)${i.number}\\b`).test(`${p.title}\n${p.body}`))) continue;
+    const l = await github.paginate(github.rest.issues.listComments, { ...repo, issue_number: i.number, per_page: 100 });
+    const t = Math.max(...l.filter(c => c.author_association === 'OWNER').map(c => Date.parse((/^<!-- taken:(\S+) -->/.exec(c.body) || [])[1])).filter(Boolean), 0);
+    if (now - t > RESERVE * 864e5) await retirer(github, repo, i.number, 'taken');
+  }
 }
 
 async function one(github, repo, pr, now) {
@@ -52,16 +65,22 @@ async function one(github, repo, pr, now) {
   for (const l of noms) if (l.startsWith('cat:') && l !== `cat:${cat}`) await retirer(github, repo, n, l);
   if (!noms.includes(`cat:${cat}`)) await label(`cat:${cat}`);
 
+  // no vote on a version that does not build or crashes
+  const w = (await github.rest.actions.listWorkflowRuns({ ...repo, workflow_id: 'build.yml', head_sha: sha, per_page: 20 })).data.workflow_runs[0], bon = w && w.status === 'completed' ? w.conclusion : 'wait';
+  if (!noms.includes('vote') && bon !== 'success') return dire(github, repo, n, 'etat', bon === 'wait' ? '⏳ The automatic check is running. The vote opens as soon as it has passed.' : `❌ The automatic check failed: [see why](${w.html_url}). The vote opens once it is repaired.`);
+
   if (!noms.includes('vote') || !fin) {
     const f = now + JOURS * 864e5;
-    await dire(github, repo, n, 'etat', `🗳️ **Vote open** until ${new Date(f).toISOString().slice(0, 16).replace('T', ' at ')} (UTC). Add 👍 or 👎 to the first message.${suivi(f, sha)}`);
+    await dire(github, repo, n, 'etat', `🗳️ **Vote open** until ${new Date(f).toISOString().slice(0, 16).replace('T', ' at ')} (UTC). It ends after 12 hours if 5 people have voted and 3 in 4 agree. Vote in the game (Contribute, Releases to test), or add 👍 or 👎 to the first message.${suivi(f, sha)}`);
     return label('vote');
   }
-  if (now < fin) return;
   const r = await github.paginate(github.rest.reactions.listForIssue, { ...repo, issue_number: n, per_page: 100 });
   // not the author, not bots, not people who added both
+  // votes given in the game: the relay writes the total in a comment signed by the owner
+  const jeu = (coms.filter(c => c.author_association === 'OWNER').map(c => /^<!-- game-votes:(\d+):(\d+) -->/.exec(c.body)).find(Boolean) || [0, 0, 0]).map(Number);
   const de = c => new Set(r.filter(x => x.content === c && x.user && x.user.type !== 'Bot' && x.user.id !== pr.user.id).map(x => x.user.id));
-  const a = de('+1'), b = de('-1'), pour = [...a].filter(x => !b.has(x)).length, contre = [...b].filter(x => !a.has(x)).length, tot = pour + contre;
+  const a = de('+1'), b = de('-1'), pour = [...a].filter(x => !b.has(x)).length + jeu[1], contre = [...b].filter(x => !a.has(x)).length + jeu[2], tot = pour + contre;
+  if (now < fin && !(now > fin - JOURS * 864e5 + TOT && tot >= ASSEZ && Math.max(pour, contre) / tot >= NET)) return;
   await dire(github, repo, n, 'etat', `🗳️ **Vote closed**: ${tot ? `${Math.round(pour / tot * 100)}% in favour (${pour} 👍, ${contre} 👎)` : 'no votes'}. An admin will now decide.${suivi(fin, vu)}`);
   await label('ready-for-review');
   await retirer(github, repo, n, 'vote');
@@ -80,4 +99,4 @@ async function target({ github, context, core }) {
   if (pr) poser(`trials/${pr.number}`, 'publish', pr.number);
 }
 const link = ({ github, context, numero }) => dire(github, context.repo, numero, 'essai', `🎮 **[Play this suggestion](https://${context.repo.owner.toLowerCase()}.github.io/${context.repo.repo}/trials/${numero}/)** (online one or two minutes after this message)`);
-module.exports = { sweep, target, link, lire };
+module.exports = { sweep, one, libere, target, link, lire };

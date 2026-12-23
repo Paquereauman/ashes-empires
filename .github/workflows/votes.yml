@@ -1,10 +1,10 @@
-# Checks the suggestions, then closes the votes after 5 days. Only reads text, never the suggested code.
+# Checks the suggestions, then opens and closes the votes. Only reads text, never the suggested code.
 name: Votes
 on:
   workflow_run: {workflows: [Build], types: [completed]}
   schedule: [{cron: "17 * * * *"}]
   workflow_dispatch:
-permissions: {contents: read, issues: write, pull-requests: write}
+permissions: {contents: read, actions: read, issues: write, pull-requests: write}
 concurrency: {group: votes, cancel-in-progress: false}
 jobs:
   votes:

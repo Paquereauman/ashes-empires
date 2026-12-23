@@ -23,10 +23,19 @@ export function fake() {
     if ((x = /^contents\/(.+)/.exec(p))) { const t = files(repo, 'main'), d = x[1] + '/'; return end(200, Object.keys(t).filter(k => k.startsWith(d) && !k.slice(d.length).includes('/')).map(k => ({ name: k.slice(d.length), sha: t[k] }))); }
     if (M === 'POST' && p === 'issues' && s.breakNext) { s.breakNext--; return end(502, {}); }
     if (p === 'issues' || p === 'pulls') {
-      if (M === 'GET') { const l = u.searchParams.get('labels'), st = u.searchParams.get('state'); return end(200, issues[repo].filter(i => (st === 'all' || i.state === st) && (!l || i.labels.includes(l)) && (p === 'issues' || i.pr))); }
+      if (M === 'GET') { const l = u.searchParams.get('labels'), st = u.searchParams.get('state'); return end(200, issues[repo].filter(i => (st === 'all' || i.state === st) && (!l || i.labels.includes(l)) && (p === 'issues' || i.pr)).map(i => i.pr ? (p === 'pulls' ? { ...i, head: { sha: refs.get(`${repo}:${i.head}`) } } : { ...i, pull_request: {} }) : i)); }
       const n = issues[repo].length + 1, i = { number: n, state: 'open', labels: b.labels || [], ...b, pr: p === 'pulls', html_url: `https://github.com/${repo}/${p}/${n}` }; issues[repo].push(i); return end(201, i);
     }
+    if (/^compare\//.test(p)) return end(200, { behind_by: 0 });
+    if (p === 'actions/runs') return end(200, { workflow_runs: s.build ? (u.searchParams.has('head_sha') ? [u.searchParams.get('head_sha')] : issues[repo].filter(i => i.pr).map(i => refs.get(`${repo}:${i.head}`))).map(head_sha => ({ name: 'Build', head_sha, status: 'completed', conclusion: s.build })) : [] });
+    if ((x = /^pulls\/(\d+)\/files/.exec(p))) { const i = issues[repo][x[1] - 1], a = files(repo, i.head), m = files(repo, 'main'); return end(200, Object.keys(a).filter(k => a[k] !== m[k]).map(filename => ({ filename }))); }
+    if ((x = /^pulls\/(\d+)\/merge/.exec(p))) { const i = issues[repo][x[1] - 1]; if (b.sha !== refs.get(`${repo}:${i.head}`)) return end(409, {}); refs.set(`${repo}:main`, b.sha); i.state = 'closed'; i.merged = true; return end(200, {}); }
+    if ((x = /^pulls\/(\d+)$/.exec(p))) { const i = issues[repo][x[1] - 1]; if (M === 'PATCH') Object.assign(i, b); return end(200, { ...i, changed_files: 1, head: { sha: refs.get(`${repo}:${i.head}`) } }); }
+    if ((x = /^issues\/(\d+)\/labels$/.exec(p))) { for (const l of b.labels) label(repo, +x[1], l, 'Boss'); return end(200, []); }
+    if (M === 'GET' && (x = /^issues\/(\d+)$/.exec(p))) { const i = issues[repo][x[1] - 1]; return i ? end(200, i) : end(404, {}); }
     if ((x = /^issues\/(\d+)\/events/.exec(p))) return end(200, events[repo + x[1]] || []);
+    if ((x = /^issues\/(\d+)\/comments/.exec(p)) && M === 'GET') return end(200, (comments[repo + x[1]] || []).map((body, i) => ({ id: `${x[1]}-${i}`, body, author_association: 'OWNER' })));
+    if ((x = /^issues\/comments\/(\d+)-(\d+)$/.exec(p))) { comments[repo + x[1]][x[2]] = b.body; return end(200, {}); }
     if ((x = /^issues\/(\d+)\/comments/.exec(p))) { (comments[repo + x[1]] ??= []).push(b.body); return end(201, {}); }
     if ((x = /^issues\/(\d+)\/labels\/(.+)/.exec(p))) { const i = issues[repo][x[1] - 1]; i.labels = i.labels.filter(l => l !== x[2]); return end(200, []); }
     if ((x = /^issues\/(\d+)$/.exec(p))) { Object.assign(issues[repo][x[1] - 1], b); return end(200, {}); }

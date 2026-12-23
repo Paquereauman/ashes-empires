@@ -38,7 +38,10 @@ let js = JSON.parse(lire('order.json')).map(lire).join('');
 if (process.env.GITHUB_REPOSITORY) js = js.replace("const DEPOT='';", `const DEPOT=${JSON.stringify(process.env.GAME_REPO || process.env.GITHUB_REPOSITORY)};`);
 // address of the relay that receives the reports sent from the game
 const relais = process.env.GAME_RELAY ?? JSON.parse(lire('relay.json')).url;
+js = js.replace("const COMMIT='';", `const COMMIT=${JSON.stringify(/^[0-9a-f]{40}$/.test(process.env.GITHUB_SHA || '') ? process.env.GITHUB_SHA : '')};`);
 if (relais) js = js.replace("const RELAIS='';", () => `const RELAIS=${JSON.stringify(relais)};`);
+js = js.replace(/"file:([\w\/.-]+)\.png"/g, (_, f) => JSON.stringify('data:image/png;base64,' + b64(p(f + '.png'))));
+js = js.replace('const PARTS={};', () => `const PARTS=${JSON.stringify(JSON.parse(lire('parts.json')))};`);
 new Function(js); // stops here if the code cannot be parsed
 const page = lire('ui/page.html').replace('%%STYLE%%', () => lire('ui/style.css')).replace('%%ASSETS%%', () => JSON.stringify(assets)).replace('%%GAME%%', () => js);
 fs.mkdirSync(p('dist'), { recursive: true });

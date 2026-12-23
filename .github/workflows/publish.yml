@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
       - id: target
         uses: actions/github-script@v7
         with:
@@ -39,7 +41,7 @@ jobs:
           if [ -n "$FOLDER" ] && [ "$ACTION" = publish ]; then
             f=/tmp/game/index.html
             [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %s "$f")" -lt 60000000 ]
-            mkdir -p "/tmp/site/$FOLDER"; cp "$f" "/tmp/site/$FOLDER/index.html"; changed=1
+            mkdir -p "/tmp/site/$FOLDER"; if [ "$FOLDER" = . ]; then cp "$f" /tmp/site/index.html; node parts.mjs /tmp/site/parts; else cp "$f" "/tmp/site/$FOLDER/game.txt"; cp .github/scripts/trial.html "/tmp/site/$FOLDER/index.html"; fi; changed=1
           fi
           [ -n "$changed" ] || exit 0
           touch /tmp/site/.nojekyll

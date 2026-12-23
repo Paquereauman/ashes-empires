@@ -18,9 +18,11 @@ Your suggestion is signed with your GitHub username.
 ## What happens next
 
 - A **Play this suggestion** link appears in the pull request: one click and you are playing it. For your first suggestion, an admin has to allow the build first.
-- Players vote with 👍 or 👎 **on the first message** of the pull request.
-- The vote lasts **5 days from the moment the form is complete**. The percentage is then final.
-- **An admin decides**: the vote informs the decision, nothing is merged automatically.
+- An automatic check builds the game and plays it at high speed. If it crashes, there is no vote.
+- Players vote **in the game**, in one click and without an account (*Contribute → Releases to test*), or with 👍 or 👎 on the first message of the pull request.
+- The vote lasts **3 days at most**. It ends after **12 hours** if 5 people have voted and 3 in 4 agree.
+- **An admin has the last word**, and a veto: the vote informs the decision, nothing is merged without an admin.
+- A task you take is yours for **3 days**, then it goes back to everyone.
 
 ## Rules
 

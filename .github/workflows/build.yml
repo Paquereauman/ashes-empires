@@ -15,5 +15,7 @@ jobs:
         with: {node-version: 22}
       - run: node build.mjs
       - run: node relay/test.mjs
+      - run: node parts.mjs
+      - run: node test/play.mjs
       - uses: actions/upload-artifact@v4
         with: {name: game, path: dist/index.html, retention-days: 7}

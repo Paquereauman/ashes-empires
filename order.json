@@ -21,7 +21,8 @@
  "sounds/19-sounds.js",
  "controls/20-mouse-keyboard-camera.js",
  "ui/21-help.js",
+ "ui/21b-game-menu.js",
  "ui/22-home.js",
- "ui/22b-report.js",
+ "ui/22b-report.js", "ui/22c-contribute.js",
  "ui/23-loop.js"
 ]

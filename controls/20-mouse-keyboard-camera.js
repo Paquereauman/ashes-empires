@@ -18,14 +18,14 @@ function surMini(e){[cam.x,cam.y]=ptMini(e)}
 mini.onmousedown=e=>{if(!S||S.fin)return;const[a,b]=ptMini(e),x=(a/32+b/16)/2,y=(b/16-a/32)/2,dd=x>=0&&y>=0&&x<N&&y<N;if(e.button===2){if(place||modeA){place=null;modeA=false}else if(dd)ordonner(x,y,null,null,e.shiftKey)}else if(!e.button){if(modeA&&modeA!=='reparer'){if(dd)cibler(x,y,null,e.shiftKey)}else{tireMini=true;surMini(e)}}};
 let aide=false;function aider(){aide=!aide;pause=aide;$('ecran').style.display=aide?'flex':'none';if(aide)$('ecran').innerHTML=`<div class="argile"><h2>Shortcuts</h2>${TOUCHES}<button onclick="aider()">Resume</button></div>`}
 addEventListener('keydown',e=>{if(!S||S.fin||document.getElementById('choix'))return;const k0=e.key.toUpperCase(),k=e.ctrlKey||e.metaKey||e.altKey?k0:traduit(k0),ch=/^Digit([1-9])$/.exec(e.code);
- if(k==='F1'){e.preventDefault();if(!e.repeat)aider();return}if(aide){if(k==='ESCAPE')aider();return}
+ if(k==='F1'){e.preventDefault();if(!e.repeat)aider();return}if(aide){if(k==='ESCAPE')PARTIE.echap();return}
  if(e.key.startsWith('Arrow')){touches[e.key]=true;e.preventDefault();return}
  if(ch){e.preventDefault();const n=ch[1];if(e.ctrlKey||e.altKey||e.metaKey)grouper(n,e.shiftKey);else rappel(n,e.shiftKey);return}
  if(e.ctrlKey||e.metaKey||e.altKey){if(k==='A'){e.preventDefault();sel=S.ents.filter(u=>u.u&&!u.eq&&U[u.type].arme)}return}
  if([' ','F3','TAB'].includes(k0))e.preventDefault();if(e.repeat)return;
  if(place==='porte'&&k==='R'){ORI=1-ORI;return}
  const p=LET.indexOf(k);if(p>=0){active(p,e.shiftKey);return}
- if(k==='ESCAPE'){trace=null;if(place||modeA){place=null;modeA=false;enSerie=false}else if(menu)menu='';else sel=[]}
+ if(k==='ESCAPE'){trace=null;if(place||modeA){place=null;modeA=false;enSerie=false}else if(menu)menu='';else if(sel.length)sel=[];else PARTIE.ouvrir()}
  else if(k==='TAB'){CASES=!CASES;dire(CASES?'Blocked tiles shown (Tab to hide)':'Blocked tiles hidden')}
  else if(k==='P'||k==='F3'||k==='PAUSE')pause=!pause;else if(k==='M')coupe()
  else if(k==='H')batSuiv('foyer');else if(k==='J')batSuiv('cour');else if(k==='K')batSuiv('chateau');else if(k==='L')batSuiv('atelier');else if(k==='U')batSuiv('forge');else if(k==='N')batSuiv('univ');else if(k==='O')batSuiv('grenier');else if(k==='Y')batSuiv('eglise');

@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Ashes Empires: trial</title>
+<style>html,body{margin:0;height:100%;background:#0d262d;color:#eadfc6;font:18px Palatino Linotype,Palatino,serif}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}p{padding:40px;text-align:center}</style>
+<p id="p">Loading the trial…</p>
+<script>
+/* A trial is code nobody has approved yet. It runs in a closed frame: it cannot read what the real game keeps in this browser (profile, admin key). */
+fetch('game.txt').then(r=>{if(!r.ok)throw 0;return r.text()}).then(t=>{const f=document.createElement('iframe');f.setAttribute('sandbox','allow-scripts allow-modals allow-downloads');f.allow='autoplay';f.srcdoc=t;document.body.append(f);f.onload=()=>f.focus()}).catch(()=>{document.getElementById('p').textContent='This trial is not online yet. Try again in a few minutes.'});
+</script></html>
