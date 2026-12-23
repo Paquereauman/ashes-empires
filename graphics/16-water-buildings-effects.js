@@ -225,6 +225,17 @@ function dessBete(u){const[px,py]=iso(u.vx,u.vy),F=fm(u.type);if(u.vif&&u.mai>=0
  if(gl3()&&u.ce)g.drawImage(AT,...u.ce,px-F.ax*KU,py-F.ay*KU,F.w*KU,F.h*KU);if(!u.vif&&u.g.q<u.g.max){g.fillStyle='#120c08d0';g.fillRect(px-10,py-26,20,5);g.fillStyle='#ffb25c';g.fillRect(px-9,py-25,18*u.g.q/u.g.max,3)}}
 /* coloured silhouette for units hidden by a building or a tree */
 function silhouette(u){const[px,py]=iso(u.vx,u.vy),F=fm(u.type);g.globalAlpha=.55;g.drawImage(AT,...u.cs,px-F.ax*KU,py-F.ay*KU,F.w*KU,F.h*KU);g.globalAlpha=1;}
+/* idle Villagers: a gilded exclamation mark, modelled as a solid of revolution and lit pixel by pixel */
+let EXCL=null;
+function exclam(){if(EXCL)return EXCL;const w=40,h=88,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),d=x.createImageData(w,h),
+ prof=y=>y>=4&&y<11?[16*Math.sqrt(Math.max(0,1-((11-y)/7)**2)),-1]:y>=11&&y<50?[16-8*((y-11)/39),.16]:y>=50&&y<54?[8*Math.sqrt(Math.max(0,1-((y-50)/4)**2)),1]:y>=62&&y<84?[11*Math.sqrt(Math.max(0,1-((y-73)/11)**2)),2]:[0,0];
+ for(let j=0;j<h;j++)for(let i=0;i<w;i++){let r=0,v=0,b=0,al=0;for(let s=0;s<9;s++){const X=i+(s%3+.5)/3-20,Y=j+((s/3|0)+.5)/3,[R,k]=prof(Y);if(R<=0||Math.abs(X)>R)continue;let nx,ny,nz;if(k===2||k===-1){const q=k===2?11:16,qy=k===2?11:7;nx=X/q;ny=(Y-(k===2?73:11))/qy}else{nx=X/R*.98;ny=k}nz=Math.sqrt(Math.max(.02,1-nx*nx-ny*ny));const n=Math.hypot(nx,ny,nz);nx/=n;ny/=n;nz/=n;
+  const l=Math.max(0,nx*-.5+ny*-.55+nz*.67),sp=Math.pow(Math.max(0,nx*-.27+ny*-.3+nz*.915),26),re=Math.max(0,nx*.8+ny*.35-.35)*.45,a=.52+.72*l;r+=255*a+255*sp*.6+120*re;v+=190*a+240*sp*.7+70*re;b+=52*a+200*sp*.8+20*re;al++}
+  if(al){const o=(j*w+i)*4;d.data[o]=r/al;d.data[o+1]=v/al;d.data[o+2]=b/al;d.data[o+3]=al/9*255}}
+ x.putImageData(d,0,0);return EXCL=c}
+function oisif(u,t){if(u.type!=='batisseur'||u.eq||u.mort||u.dans||u.ordre.k!=='rien'||u.cible||u.bouge){u.ois0=0;return}if(!u.ois0||u.ois0>S.t)u.ois0=S.t;const a=S.t-u.ois0;if(a<1.2)return;
+ const k=borne((a-1.2)/.25,0,1),z=Math.max(1,.62/cam.z),[px,py]=iso(u.vx,u.vy),b=Math.sin(t/330+u.id)*2.4,H_=32*z*(k<1?k*(1.7-.7*k):1),W_=H_*40/88,y=py-(49*KU+(u.pv<u.max||sel.includes(u)?9:3))-b;
+ g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(px,py,(5-b*.4)*z,(2.4-b*.2)*z,0,0,7);g.fill();g.drawImage(exclam(),px-W_/2,y-H_,W_,H_)}
 const arbre=n=>{const[px,py]=iso(n.x+.5,n.y+.5);return[SPR['arbre_'+(n.g*8|0)],px+(n.g*13%1-.5)*9,py+(n.g*7%1-.5)*5,.92+n.g*5%1*.22]};
 function couvre(u){const[px,py0]=iso(u.vx,u.vy),py=py0-(gros(u.type)?16:11),X=u.vx|0,Y=u.vy|0,k0=u.vx+u.vy;let av=null;for(let k=0;k<6;k++)for(let d=-2;d<3;d++){const x=X+k+Math.ceil(d/2),y=Y+k-Math.floor(d/2);if(!dans(x,y))continue;const n=S.bloc[I(x,y)];if(!n||n===av||!S.vu[I(x,y)])continue;av=n;let s,a,b,e=1;
   if(n.gis){if(n.vis!=='bois'||n.x+n.y+1<=k0)continue;[s,a,b,e]=arbre(n)}else{if(n.type==='champ'||n.prog<.4||n.x+n.y+(n.ex+n.ey)/2<=k0||!montre(n))continue;s=sprB(n);[a,b]=iso(...centre(n))}

@@ -48,10 +48,19 @@ const ecranPos=(x,y)=>{const p=iso(x,y);return[(p[0]-cam.x)*cam.z+W/2,(p[1]-cam.
 /* body on screen, where it is drawn: middle x, middle y, half width, half height (never too small to click when zoomed out) */
 function corps(e){const[a,b]=ecranPos(e.vx===undefined?e.x:e.vx,e.vy===undefined?e.y:e.vy),z=cam.z*KU,t=e.u?e.type:0,h=t?HV[t]||(gros(t)?71:49):34,l=t?U[t].engin?30:gros(t)?21:12:18;return[a,b-h*z*.45,Math.max(l*z,9),Math.max(h*z*.55,12)]}
 /* av: animals too. ordre: an order is being given, so our own units do not hide the tree, the building or the enemy behind them */
-function sous(mx,my,av,ordre){let m=null,md=1.12;const vise=(e,k)=>{const[a,b,l,h]=corps(e),d=Math.hypot((mx-a)/l,(my-b)/h);if(d<1.12&&d*k<md){md=d*k;m=e}},miens=ordre?sel.filter(u=>u.u&&!u.eq):[],soin=miens.length&&miens.every(u=>u.type==='moine');
+function sous(mx,my,av,ordre,marge=1.12){let m=null,md=marge;const vise=(e,k)=>{const[a,b,l,h]=corps(e),d=Math.hypot((mx-a)/l,(my-b)/h);if(d<marge&&d*k<md){md=d*k;m=e}},miens=ordre?sel.filter(u=>u.u&&!u.eq):[],soin=miens.length&&miens.every(u=>u.type==='moine');
  for(const e of S.ents)if(e.u&&montre(e)&&!(ordre&&!e.eq&&!(soin&&blesse(e))))vise(e,e.eq?1.15:1);if(m)return m;
  if(av){for(const e of S.betes)if(e.vif&&S.vu[I(e.x|0,e.y|0)]===2)vise(e,1);if(m)return m}
  for(const dy of[0,10,24]){const[x,y]=monde(mx,my+dy*cam.z);if(!dans(x|0,y|0)||x<0||y<0)continue;const b=S.bloc[I(x|0,y|0)];if(b&&(b.gis?S.vu[I(b.x,b.y)]:montre(b)))return b}return null}
+/* left click: clicking again on the same spot moves on to the next unit of the pile; a near miss on bare ground still catches the unit */
+let CLIC={x:-99,y:-99,t:0,e:null};
+function sousClic(mx,my){const t=performance.now(),c=sous(mx,my,1);if(!c||c.gis&&c.type==='bois'){const u=sous(mx,my,1,0,1.45);if(u&&(u.u||u.bete&&!u.gis)){CLIC={x:mx,y:my,t,e:u};return u}}
+ const meme=Math.hypot(mx-CLIC.x,my-CLIC.y)<5&&t-CLIC.t>380&&t-CLIC.t<4000;let r=c;
+ if(c&&c.u&&meme&&CLIC.e&&CLIC.e.vif&&sel.length===1&&sel[0]===CLIC.e){const l=S.ents.filter(e=>{if(!e.u||!e.vif||!montre(e))return false;const[a,b,w,h]=corps(e);return Math.hypot((mx-a)/w,(my-b)/h)<1.12}).sort((a,b)=>a.id-b.id);if(l.length>1)r=l[(l.indexOf(CLIC.e)+1)%l.length]}
+ CLIC={x:mx,y:my,t,e:r};return r}
+/* what a right click does on this target: the cursor and the order both read it */
+const rapporte=(u,c)=>u.type==='batisseur'&&u.porte&&u.porte.q>0&&c&&c.b&&!c.eq&&c.prog>=1&&c.pv>=c.max&&prend(c,u.porte.type);
+const peutAbriter=c=>sel.some(u=>u.u&&!u.eq&&abrite(c,u));
 /* file = Shift held: the order is added to the queue */
 function donner(u,o,file){if(file&&!['rien','recolte','tenir','patrouille'].includes(u.ordre.k))(u.qf=u.qf||[]).push(o);else{u.qf=null;ordre(u,o)}}
 function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode==='assaut'||c&&c.eq===1;
@@ -68,17 +77,17 @@ function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode
   else if(c&&c.bete&&!c.gis&&bt)donner(u,{k:'chasse',c},file);
   else if(c&&c.gis&&bt&&!(c.champ&&c.eq))donner(u,{k:'recolte',n:i?gisPres(u,c.type,c.x,c.y,4)||c:c},file);
   else if(c&&c.b&&bt&&(c.prog<1||c.pv<c.max))donner(u,{k:'batir',c},file);
-  else if(c&&c.b&&bt&&u.porte&&u.ordre.n&&prend(c,u.porte.type))u.ordre.rentre=true;
+  else if(rapporte(u,c))donner(u,{k:'recolte',n:u.ordre.n||{type:u.porte.type,x:u.x|0,y:u.y|0,q:0},rentre:true,d:c},file);
   else{const p=cs[i];if(p)donner(u,mode==='patrouille'&&!bt?{k:'patrouille',x:p[0],y:p[1],x2:u.x,y2:u.y}:{k:mode==='assaut'&&!bt?'assaut':'aller',x:p[0],y:p[1]},file)}
   if(c&&c.gis)c.occ=(c.occ||0)+1})}
 /* left click when an order is waiting for its target */
 function cibler(mx,my,c,file){const m=modeA;if(!file)modeA=false;
  if(m==='ral')return ordonner(mx,my,c);
- if(m==='reparer'){if(c&&c.b&&!c.eq&&(c.prog<1||c.pv<c.max))return ordonner(mx,my,c,null,file);return dire('Pick a damaged building or one under construction')}
- if(m==='garnir'){const l=sel.filter(u=>u.u&&!u.eq&&abrite(c,u));if(!l.length)return dire('Pick your own Hearth, Watchtower or Castle');son(300,.08,.04);return l.forEach(u=>donner(u,{k:'garnir',c},file))}
+ if(m==='reparer'){if(c&&c.b&&!c.eq&&(c.prog<1||c.pv<c.max))return ordonner(mx,my,c,null,file);modeA=m;return dire('Pick a damaged building or one under construction')}
+ if(m==='garnir'){const l=sel.filter(u=>u.u&&!u.eq&&abrite(c,u));if(!l.length){modeA=m;return dire('Pick your own Hearth, Watchtower or Castle')}son(300,.08,.04);return l.forEach(u=>donner(u,{k:'garnir',c},file))}
  if(m==='sol')return viserSol(mx,my,file);
- if(m==='suivre'){const l=sel.filter(u=>u.u&&!u.eq&&u!==c);if(!c||!(c.u||c.bete)||c.gis||!l.length)return dire('Pick a unit or an animal to follow');jouer('ordre');S.ping={x:c.x,y:c.y,t:S.t,c:'#ffe9a8'};return l.forEach(u=>donner(u,{k:'suivre',c},file))}
- if(m==='soigner'){const l=sel.filter(u=>u.type==='moine'&&!u.eq&&u!==c);if(!blesse(c))return dire('Pick one of your wounded units');S.ping={x:c.x,y:c.y,t:S.t,c:'#8ff0a8'};return l.forEach(u=>donner(u,{k:'soigner',c},file))}
+ if(m==='suivre'){const l=sel.filter(u=>u.u&&!u.eq&&u!==c);if(!c||!(c.u||c.bete)||c.gis||!l.length){modeA=m;return dire('Pick a unit or an animal to follow')}jouer('ordre');S.ping={x:c.x,y:c.y,t:S.t,c:'#ffe9a8'};return l.forEach(u=>donner(u,{k:'suivre',c},file))}
+ if(m==='soigner'){const l=sel.filter(u=>u.type==='moine'&&!u.eq&&u!==c);if(!blesse(c)){modeA=m;return dire('Pick one of your wounded units')}S.ping={x:c.x,y:c.y,t:S.t,c:'#8ff0a8'};return l.forEach(u=>donner(u,{k:'soigner',c},file))}
  ordonner(mx,my,c&&c.eq===1?c:null,m,file)}
 const jeteurs=()=>sel.filter(u=>u.u&&!u.eq&&(u.type==='trebuchet'||u.type==='onagre'));
 function viserSol(x,y,file){const l=jeteurs();for(const u of l)donner(u,{k:'sol',x,y,f:1},file);if(l.length){son(200,.1,.06);S.ping={x,y,t:S.t,c:'#ff6b81'}}}
@@ -92,8 +101,8 @@ let enSerie=false,camV=[0,0];
 cv.onmousedown=e=>{if(!S||S.fin)return;
  const x=e.clientX,y=e.clientY;souris.x=x;souris.y=y;
  if(e.button===1){e.preventDefault();pan={x,y,x0:x,y0:y};camV=[0,0];return}
- const[mx,my]=monde(x,y),dd=mx>=0&&my>=0&&mx<N&&my<N;
- if(e.button===2){if(trace){trace=null;return}if(place||modeA){place=null;modeA=false;return}if(dd){const c=sous(x,y,sel.some(u=>u.u&&!u.eq),1);if(e.altKey&&sel.some(u=>u.u&&!u.eq&&abrite(c,u))){modeA='garnir';cibler(mx,my,c,e.shiftKey);modeA=false}else ordonner(mx,my,c,null,e.shiftKey)}return}
+ let[mx,my]=monde(x,y);const dd=mx>=0&&my>=0&&mx<N&&my<N;
+ if(e.button===2){if(glisse){glisse=null;return}if(!dd&&!place&&!modeA){mx=borne(mx,.5,N-.5);my=borne(my,.5,N-.5)}if(trace){trace=null;return}if(place||modeA){place=null;modeA=false;return}{const c=!dd?null:sous(x,y,sel.some(u=>u.u&&!u.eq),1);if(e.altKey&&peutAbriter(c)){modeA='garnir';cibler(mx,my,c,e.shiftKey);modeA=false}else ordonner(mx,my,c,null,e.shiftKey)}return}
  if(place==='mur'){trace=null;trace=traceMur()[0];return}
  if(place){const[a,b]=casePlace();if(!posable(a,b))return jouer('erreur'),dire('Invalid location');const t=place;if(!peut(0,B[t].c)){place=null;return dire(manqueRes(0,B[t].c))}payer(0,B[t].c);if(t==='porte')for(let i=0;i<4;i++){const m=S.bloc[ORI?I(a,b+i):I(a+i,b)];if(m&&m.type==='mur'){m.vif=false;S.r[0].pier+=5}}const n=batir(0,t,a,b,false,ORI);sel.filter(u=>u.type==='batisseur').forEach(u=>donner(u,{k:'batir',c:n},enSerie));enSerie=e.shiftKey;jouer('marteau');if(!e.shiftKey){place=null;menu=''}return}
  if(modeA){if(dd)cibler(mx,my,sous(x,y,modeA==='suivre',modeA!=='suivre'&&modeA!=='soigner'),e.shiftKey);return}

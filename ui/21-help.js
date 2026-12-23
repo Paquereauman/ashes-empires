@@ -21,6 +21,10 @@ const TOUCHES=`<p><b>Counters.</b> Pikeman &gt; cavalry &gt; archers, slingers a
 <tr><td>Thumbnails at the top left</td><td>everything in progress; click: see the building</td></tr>
 <tr><td>Click on a building's queue</td><td>cancel and get a refund</td></tr>
 <tr><td>. or : &nbsp;·&nbsp; , or ;</td><td>idle villager · idle soldier</td></tr>
+<tr><td>Golden <b>!</b></td><td>this villager has nothing to do</td></tr>
+<tr><td>Click again, same spot</td><td>next unit in a tight group</td></tr>
+<tr><td><b>Right-click</b> while placing, aiming or dragging a box</td><td>cancel, with no order given</td></tr>
+<tr><td>Loaded villager: right-click a drop-off</td><td>bring the load back, then return to work</td></tr>
 <tr><td>Ctrl+A · Space · Del</td><td>whole army · center the view · destroy</td></tr>
 <tr><td>Tab</td><td>show every blocking tile in red</td></tr>
 <tr><td>Esc · P or F3 · + / −</td><td>cancel · pause · speed</td></tr></table><button onclick="SIG.ouvrir()">Report or suggest (F8)</button> <button onclick="JOURNAL.fichier()">Save the log (F9)</button> <button onclick="quitter()">Give up and return to the home page</button>`;
