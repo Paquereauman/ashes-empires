@@ -19,5 +19,6 @@ All you need is a GitHub account: your suggestion is signed with your GitHub use
 - One suggestion = one idea, in one category.
 - Without a description, a reason and a way to test it, a suggestion does not go to the vote.
 - If you change the files during or after the vote, the admins are told.
+- Code: by sending a suggestion, you agree to publish your code under the [MIT licence](LICENSE).
 - Images and sounds: only your own, or under a licence compatible with CC BY-SA 3.0, with the author and the link. Nothing taken from a commercial game.
 - Be kind.
