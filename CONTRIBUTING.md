@@ -1,6 +1,14 @@
 # Suggest a change
 
-All you need is a GitHub account: your suggestion is signed with your GitHub username.
+## From the game (no account)
+
+Press **F8** or click the camera button. Circle the problem on the picture, say what is wrong and how to fix it, and drop in your files (images, sounds or code). Keep the original name of a file to replace it in the game.
+
+An admin reads every message first. Once accepted, a message with files becomes a suggestion that everyone can try and vote on; a message without files becomes a bug report. Voting needs a GitHub account.
+
+## From GitHub
+
+Your suggestion is signed with your GitHub username.
 
 1. Open the right folder (see the table in the [README](README.md)).
 2. Edit a file with the pencil ✏️, or drop in an image or a sound with *Add file → Upload files*.
@@ -11,7 +19,7 @@ All you need is a GitHub account: your suggestion is signed with your GitHub use
 
 - A **Play this suggestion** link appears in the pull request: one click and you are playing it. For your first suggestion, an admin has to allow the build first.
 - Players vote with 👍 or 👎 **on the first message** of the pull request.
-- The vote lasts **5 days from the opening**. The percentage is then final.
+- The vote lasts **5 days from the moment the form is complete**. The percentage is then final.
 - **An admin decides**: the vote informs the decision, nothing is merged automatically.
 
 ## Rules

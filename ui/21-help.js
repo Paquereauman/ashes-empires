@@ -23,6 +23,6 @@ const TOUCHES=`<p><b>Counters.</b> Pikeman &gt; cavalry &gt; archers, slingers a
 <tr><td>. or : &nbsp;·&nbsp; , or ;</td><td>idle villager · idle soldier</td></tr>
 <tr><td>Ctrl+A · Space · Del</td><td>whole army · center the view · destroy</td></tr>
 <tr><td>Tab</td><td>show every blocking tile in red</td></tr>
-<tr><td>Esc · P or F3 · + / −</td><td>cancel · pause · speed</td></tr></table><button onclick="JOURNAL.fichier()">Save the log (F9)</button> <button onclick="quitter()">Give up and return to the home page</button>`;
+<tr><td>Esc · P or F3 · + / −</td><td>cancel · pause · speed</td></tr></table><button onclick="SIG.ouvrir()">Report or suggest (F8)</button> <button onclick="JOURNAL.fichier()">Save the log (F9)</button> <button onclick="quitter()">Give up and return to the home page</button>`;
 function quitter(){aide=false;pause=false;fermeChoix();S=null;sel=[];titre()}
 function attente(f){$('ecran').style.display='flex';$('ecran').innerHTML=`<div class="argile"><h1>Ashes Empires</h1><p>${f}</p></div>`}

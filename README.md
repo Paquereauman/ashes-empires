@@ -3,8 +3,8 @@
 A real-time strategy game that runs in your browser: two peoples, four ages, from the Middle Ages to the industrial era.
 
 - **Play**: [open the game online](https://paquereauman.github.io/ashes-empires/), or download the file from the [latest release](https://github.com/Paquereauman/ashes-empires/releases/latest) and open it. You need a recent Edge, Chrome or Firefox.
-- **Report a bug**: [fill in the bug form](https://github.com/Paquereauman/ashes-empires/issues/new?template=bug.yml).
-- **Suggest a change**: read [CONTRIBUTING.md](CONTRIBUTING.md). There is nothing to install.
+- **Report a bug or suggest a change**: press **F8** in the game, or click the camera button. It takes a picture; you add a few words and, if you have them, the files that fix it. No account needed.
+- **Prefer GitHub?** Read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Where to change what
 
@@ -23,7 +23,7 @@ A real-time strategy game that runs in your browser: two peoples, four ages, fro
 | Multiplayer | [`multiplayer/`](multiplayer/) | online games, lobbies, friends |
 | Translations | [`translations/`](translations/) | other languages |
 
-Each folder has a short explanation. `order.json` lists the code files in the order they are loaded. The names of variables and functions, and of most image and sound files, are in French; the comments are in English.
+The [`relay/`](relay/) folder holds the small server that receives the messages sent from the game. Each folder has a short explanation. `order.json` lists the code files in the order they are loaded. The names of variables and functions, and of most image and sound files, are in French; the comments are in English.
 
 ## Build the game
 
