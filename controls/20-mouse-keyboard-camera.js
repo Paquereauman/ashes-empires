@@ -1,5 +1,5 @@
 addEventListener('mousemove',e=>{souris.x=e.clientX;souris.y=e.clientY;souris.dedans=true;if(glisse&&Math.hypot(souris.x-glisse.x,souris.y-glisse.y)>6)glisse.large=true;if(pan){cam.x-=(e.clientX-pan.x)/cam.z;cam.y-=(e.clientY-pan.y)/cam.z;pan.x=e.clientX;pan.y=e.clientY;if(Math.hypot(pan.x-pan.x0,pan.y-pan.y0)>6)pan.gl=1}if(tireMini)surMini(e)});
-addEventListener('mouseup',e=>{tireMini=false;if(trace&&!e.button&&S)return poserMurs(e.shiftKey);if(e.button===1){if(pan&&!pan.gl&&S&&!S.fin&&jeteurs().length){const[x,y]=monde(e.clientX,e.clientY);if(x>=0&&y>=0&&x<N&&y<N){modeA=false;viserSol(x,y,e.shiftKey)}}pan=null}if(e.button||!glisse)return;const q=glisse;glisse=null;if(!S)return;const mien=sel.length&&sel.every(u=>u.u&&!u.eq);
+addEventListener('mouseup',e=>{tireMini=false;if(trace&&!e.button&&S)return poserMurs(e.shiftKey||e.ctrlKey);if(e.button===1){if(pan&&!pan.gl&&S&&!S.fin&&jeteurs().length){const[x,y]=monde(e.clientX,e.clientY);if(x>=0&&y>=0&&x<N&&y<N){modeA=false;viserSol(x,y,e.shiftKey)}}pan=null}if(e.button||!glisse)return;const q=glisse;glisse=null;if(!S)return;const mien=sel.length&&sel.every(u=>u.u&&!u.eq);
  if(q.large){const r=cadre(q);if(!r.length)return;sel=e.shiftKey&&mien?[...new Set([...sel,...r])]:r;sonSel()}
  else{const c=sousClic(q.x,q.y);if(!e.shiftKey||c&&!c.gis)selRes=null;if(c&&c.bete&&!c.gis){sel=[];selRes=c;if(c.type==='mouton'||c.type==='ours')jouer(c.type)}else if(c&&!c.gis){if(e.ctrlKey&&!c.eq)sel=memeType(c);else if(e.shiftKey&&c.u&&!c.eq&&mien)sel=sel.includes(c)?sel.filter(u=>u!==c):[...sel,c];else sel=[c];sonSel()}else if(!e.shiftKey){sel=[];selRes=c||null;if(c){const k=c.type;jouer(k==='or'?'s_or':k==='pier'?'s_roc':k==='bois'?'s_arbre':'baie')}}}});
 /* units caught by the selection box: touching the body is enough; soldiers first, Villagers only when alone */
@@ -25,7 +25,7 @@ addEventListener('keydown',e=>{if(!S||S.fin||document.getElementById('choix'))re
  if([' ','F3','TAB'].includes(k0))e.preventDefault();if(e.repeat)return;
  if(place==='porte'&&k==='R'){ORI=1-ORI;return}
  const p=LET.indexOf(k);if(p>=0){active(p,e.shiftKey);return}
- if(k==='ESCAPE'){trace=null;if(place||modeA){place=null;modeA=false}else if(menu)menu='';else sel=[]}
+ if(k==='ESCAPE'){trace=null;if(place||modeA){place=null;modeA=false;enSerie=false}else if(menu)menu='';else sel=[]}
  else if(k==='TAB'){CASES=!CASES;dire(CASES?'Blocked tiles shown (Tab to hide)':'Blocked tiles hidden')}
  else if(k==='P'||k==='F3'||k==='PAUSE')pause=!pause;else if(k==='M')coupe()
  else if(k==='H')batSuiv('foyer');else if(k==='J')batSuiv('cour');else if(k==='K')batSuiv('chateau');else if(k==='L')batSuiv('atelier');else if(k==='U')batSuiv('forge');else if(k==='N')batSuiv('univ');else if(k==='O')batSuiv('grenier');else if(k==='Y')batSuiv('eglise');
@@ -36,3 +36,6 @@ addEventListener('keydown',e=>{if(!S||S.fin||document.getElementById('choix'))re
  else if(k==='+'||k==='-'){const v=[.5,1,1.5,2];VIT=v[borne(v.indexOf(VIT)+(k==='+'?1:-1),0,3)];dire('Speed ×'+VIT)}});
 addEventListener('keyup',e=>delete touches[e.key]);
 let ECH=1;function taille(){DPR=Math.min(1.5,devicePixelRatio||1)*ECH;W=innerWidth;H=innerHeight;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);cv.style.width=W+'px';cv.style.height=H+'px'}addEventListener('resize',taille);taille();
+
+/* held modifiers, read from every event so that none stays stuck; Alt alone must not open the browser menu */
+for(const t of['keydown','keyup','mousemove','mousedown'])addEventListener(t,e=>{touches.Alt=e.altKey;touches.Shift=e.shiftKey;if(e.key==='Alt'&&S&&!S.fin)e.preventDefault()},true);

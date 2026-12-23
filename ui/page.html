@@ -19,7 +19,7 @@ const heure=()=>{const s=(performance.now()-T0)/1000;return`${s/60|0}:${String(s
 function note(type,texte){texte=net(texte);const d=L[L.length-1];if(d&&d.type===type&&d.texte===texte)d.n++;else{L.push({t:heure(),type,texte,n:1});if(L.length>400)L.splice(20,1)}garde(false,type==='ERROR')}
 const jeu=()=>{try{return S}catch(_){return null}};
 function etat(){const s=jeu();if(!s)return'no game in progress';const c=q=>{const n={};for(const e of s.ents)if((e.eq||0)===q)n[e.type]=(n[e.type]||0)+1;return Object.entries(n).map(([k,v])=>k+' '+v).join(', ')};
- return`game ${s.t/60|0} min ${s.t%60|0} s · map ${s.map?'Arena':'River'} · difficulty ${s.diff} · ages ${s.age} · resources ${JSON.stringify(s.r)}\n  Tessari: ${c(0)}\n  Okhran: ${c(1)}`}
+ return`game ${s.t/60|0} min ${s.t%60|0} s · map ${s.map?'Arena':'River'} · difficulty ${s.diff} · ages ${s.age} · resources ${JSON.stringify(s.r)}\n  Franks: ${c(0)}\n  Okhran: ${c(1)}`}
 function gpu(){try{const g=document.createElement('canvas').getContext('webgl2');if(!g)return'no WebGL 2';const e=g.getExtension('WEBGL_debug_renderer_info'),r=g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER);g.getExtension('WEBGL_lose_context')?.loseContext();return r}catch(_){return'unknown'}}
 function texte(){let v='?',e='';try{v=VERSION}catch(_){}try{e=etat()}catch(x){e='state unreadable: '+x.message}
  const li=l=>l.map(x=>`[${x.t}] ${x.type} ${x.texte}${x.n>1?` (× ${x.n})`:''}`).join('\n');

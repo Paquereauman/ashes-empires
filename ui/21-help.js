@@ -14,7 +14,10 @@ const TOUCHES=`<p><b>Counters.</b> Pikeman &gt; cavalry &gt; archers, slingers a
 <tr><td>Wall, gate</td><td>villager: W then A (drag to draw) or S; R or the wheel turns the gate</td></tr>
 <tr><td>Gate, drawbridge: Q · W</td><td>raise or lock · keep open</td></tr>
 <tr><td>Double-click or Ctrl+click</td><td>all units of the same type on screen</td></tr>
-<tr><td>Shift</td><td>add to the selection (click, box or double-click), queue orders</td></tr>
+<tr><td>Shift</td><td>add to the selection (click, box or double-click); right-click: plan a route or a list of tasks, shown on the ground</td></tr>
+<tr><td><b>Ctrl</b> held while building</td><td>keep placing the same building</td></tr>
+<tr><td>Alt held while building</td><td>place freely, without snapping to the neighbours</td></tr>
+<tr><td>Scout: Auto-scout button</td><td>explores the map alone</td></tr>
 <tr><td>Ctrl or Alt+1…9, then 1…9</td><td>create / recall a group (twice: go there; Ctrl+Shift: add)</td></tr>
 <tr><td>H · J · K · L</td><td>Hearth · Barracks · Castle · Siege Workshop</td></tr>
 <tr><td>U · N · O · Y</td><td>Forge · University · Granary · Church</td></tr>

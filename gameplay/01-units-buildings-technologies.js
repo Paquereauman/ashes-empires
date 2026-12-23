@@ -38,9 +38,9 @@ const B={
  mur:{nom:'Wall',s:1,c:{pier:5},pv:1500,am:[8,10],t:3,h:50,vue:4,m3:1,d:'drag to draw; corners and towers join up automatically'},
  porte:{nom:'Gate',s:1,lg:4,c:{pier:30,bois:20},pv:2200,am:[7,12],t:16,h:70,vue:7,m3:1,d:'opens for your units; on a moat\'s edge it gets a <b>drawbridge</b>'}};
 const TECH={
- bronze:{nom:'Renaissance',b:'foyer',c:{nour:400},t:45,agev:1,d:'knights, towers, university, church, siege workshop<br>and a <b>choice of faith</b> for your people',ic:'age'},
- fer:{nom:'Age of Revolutions',b:'foyer',c:{nour:600,or:250},t:55,age:1,apres:'bronze',agev:2,d:'<b>choice of government</b>; castle, trebuchets; Enlightenment and Romanticism at the university',ic:'age'},
- indus:{nom:'Industrial Age',b:'foyer',c:{nour:900,or:500},t:65,age:2,apres:'fer',agev:3,d:'<b>choice of society</b>; steam, steel and railways at the university; apartment blocks',ic:'age'},
+ bronze:{nom:'Renaissance',b:'foyer',c:{nour:400},t:45,agev:1,d:'knights, towers, university, church, siege workshop<br>and a <b>choice of faith</b> for your people',ic:'age1'},
+ fer:{nom:'Age of Revolutions',b:'foyer',c:{nour:600,or:250},t:55,age:1,apres:'bronze',agev:2,d:'<b>choice of government</b>; castle, trebuchets; Enlightenment and Romanticism at the university',ic:'age2'},
+ indus:{nom:'Industrial Age',b:'foyer',c:{nour:900,or:500},t:65,age:2,apres:'fer',agev:3,d:'<b>choice of society</b>; steam, steel and railways at the university; apartment blocks',ic:'age3'},
  brouette:{nom:'Wheelbarrow',b:'foyer',c:{nour:150,bois:50},t:30,d:'villagers +10% speed, carry 15',ic:'roue'},
  agraire:{nom:'Agricultural Revolution',b:'foyer',c:{nour:300,or:100},t:40,age:2,apres:'brouette',d:'<b>Revolutions</b>: villagers +10% speed, gathering +15%'},
  manteaux:{nom:'Woven Cloaks',b:'foyer',c:{or:50},t:20,d:'villagers +15 health, +1/+1 armor',ic:'bouclier'},
@@ -90,7 +90,7 @@ const TECH={
  empire:{nom:'Empire',b:'univ',c:{},t:1,age:2,choix:2,d:'the Grand Army: all your fighters gain +1 attack, siege engines +10'},
  capital:{nom:'Capitalism',b:'univ',c:{},t:1,age:3,choix:3,d:'the Stock Exchange: +2 gold per second, no matter what'},
  social:{nom:'Socialism',b:'univ',c:{},t:1,age:3,choix:3,d:'shared labor: villagers +12% gathering and +20 health'},
- terrasses:{nom:'Terrace Farming',b:'univ',c:{nour:200,bois:150},t:32,age:1,d:'<b>Tessari Knowledge</b>: food +10% and walls, towers and gates +10% health'},
+ terrasses:{nom:'Royal Estates',b:'univ',c:{nour:200,bois:150},t:32,age:1,d:'<b>Frankish knowledge</b>: food +10% and walls, towers and gates +10% health'},
  steppe:{nom:'Steppe Masters',b:'univ',c:{},t:1,age:1,choix:9,d:'<b>Okhran Knowledge</b>: cavalry 8% faster'},
  redemption:{nom:'Redemption',b:'univ',c:{or:250},t:36,age:1,d:'monks can also convert siege engines',ic:'treb'},
  etriers:{nom:'Stirrups',b:'chateau',c:{nour:250,or:150},t:40,age:2,d:'cavalry +25 health, +5% speed',ic:'cheval'}};

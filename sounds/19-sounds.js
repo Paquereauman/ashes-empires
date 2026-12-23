@@ -16,7 +16,9 @@ function cloche(e,v=.16){if(!ac_||muet)return;const p=lieuS(e),t=ac_.currentTime
 function son(f,d,v,e){if(muet||!ac_||(e&&!visible(e)))return;const o=ac_.createOscillator(),q=ac_.createGain();o.type='triangle';o.frequency.value=f;q.gain.setValueAtTime(v,ac_.currentTime);q.gain.exponentialRampToValueAtTime(.0001,ac_.currentTime+d);o.connect(q).connect(SM);o.start();o.stop(ac_.currentTime+d)}
 const SBAT={univ:'library',eglise:'temple',foyer:'civ_center',case_:'house',grenier:'farmstead',moulin:'farmstead',cour:'barracks',forge:'forge',atelier:'forge',tour:'tower',chateau:'fortress',temple:'temple',mur:'wall',porte:'gate',champ:'field'};
 function sonSel(){const c=sel[0];if(!c||c.eq)return;if(c.b)return c.type==='eglise'&&c.prog>=1?(cloche(null,.09),jouer('s_eglise',null,1.2,'s_')):jouer(c.prog<1?'marteau':'s_'+SBAT[c.type],null,c.type==='chateau'?1.5:c.type==='case_'||c.type==='case'?1.4:.9,'s_');if(U[c.type].engin)return jouer('machine',null,.5,'vsel');if(U[c.type].monte)jouer('cheval',null,.4);jouer('vsel',null)}
-function sonOrdre(l,o){const u=l.find(u=>U[u.type]&&!U[u.type].engin);if(!u)return jouer('machine',null,.5,'ordre');if(U[u.type].monte)jouer('cheval',null,.4);jouer({attaque:u.type==='moine'?'vsoin':'vatt',assaut:'vatt',batir:'vbatir',recolte:'vrec',chasse:'vchasse',garnir:'vabri'}[o]||'valler',null,.75,'ordre')}
+/* sounds/effects/attaque.N.ogg: the Franks' battle cry; without it, the ordinary reply */
+function sonOrdre(l,o){const u=l.find(u=>U[u.type]&&!U[u.type].engin);if(!u)return jouer('machine',null,.5,'ordre');if(U[u.type].monte)jouer('cheval',null,.4);jouer({attaque:u.type==='moine'?'vsoin':CRI(),assaut:CRI(),batir:'vbatir',recolte:'vrec',chasse:'vchasse',garnir:'vabri'}[o]||'valler',null,.75,'ordre')}
+const CRI=()=>SONS.attaque&&SONS.attaque.length?'attaque':'vatt';
 const sonRec={bois:'bois',pierre:'pierre',cuivre:'cuivre',baie:'baie',viande:'viande'};
 /* one tool strike per gesture: when the gesture's phase passes the hit point */
 function geste(u,k){if(!ac_||muet)return;const p=u.tp;if(u.tq<.45&&p>=.45)jouer(k,u);u.tq=p}
@@ -38,7 +40,18 @@ function reglSon(){const p=$('sonp');p.style.display=p.style.display==='block'?'
 function coupe(){muet=!muet;$('sonb').classList.toggle('non',muet);dire(muet?'Sound off':'Sound on');regle()}
 const monde=(x,y)=>{const a=(x-W/2)/cam.z+cam.x,b=(y-(H-HB)/2)/cam.z+cam.y;return versSol(a,b)};
 let ORI=0,trace=null;
-const casePlace=()=>{const[x,y]=monde(souris.x,souris.y);if(place==='champ'&&!touches.Alt){const p=placeChamp(0,x,y);if(p)return p}if(place==='porte'){const X=Math.floor(x),Y=Math.floor(y),b=dans(X,Y)&&S.bloc[I(X,Y)];if(b&&b.type==='mur')ORI=lie(X,Y-1)+lie(X,Y+1)>lie(X-1,Y)+lie(X+1,Y)?1:0}const[w,h]=emp(place,ORI);return[Math.round(x-w/2),Math.round(y-h/2)]};
+/* our own building, site or field on this tile */
+const mienB=(x,y)=>{const b=dans(x,y)&&S.bloc[I(x,y)];return b&&(b.b||b.champ)&&b.eq===0?1:0};
+/* 0 = stands alone, up to 1.6 = wall to wall and lined up with a neighbour */
+function colle(X,Y,w,h){let m=0;for(const[n,f]of[[w,i=>mienB(X+i,Y-1)],[w,i=>mienB(X+i,Y+h)],[h,i=>mienB(X-1,Y+i)],[h,i=>mienB(X+w,Y+i)]]){let k=0;for(let i=0;i<n;i++)k+=f(i);if(k)m=Math.max(m,.9+.7*k/n)}return m}
+/* the building snaps against its neighbours, or to the nearest free spot; Alt places freely */
+function aimante(x,y,w,h){const bx=Math.round(x-w/2),by=Math.round(y-h/2),ok=posable(bx,by);if(touches.Alt||ok&&colle(bx,by,w,h))return[bx,by];
+ const d=(X,Y)=>Math.hypot(X+w/2-x,Y+h/2-y),l=[];
+ /* free tile: slide by one tile only when that closes a one-tile gap */
+ if(ok){for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]])if(colle(bx+i,by+j,w,h)&&posable(bx+i,by+j))l.push([d(bx+i,by+j),bx+i,by+j]);l.sort((a,b)=>a[0]-b[0]);return l.length?[l[0][1],l[0][2]]:[bx,by]}
+ for(let j=-4;j<=4;j++)for(let i=-4;i<=4;i++)if(d(bx+i,by+j)<=(place==='champ'?4.2:3.4))l.push([d(bx+i,by+j)-.3*(colle(bx+i,by+j,w,h)>0),bx+i,by+j]);
+ l.sort((a,b)=>a[0]-b[0]);for(const[,X,Y]of l)if(posable(X,Y))return[X,Y];return[bx,by]}
+const casePlace=()=>{const[x,y]=monde(souris.x,souris.y);if(place==='porte'){const X=Math.floor(x),Y=Math.floor(y),b=dans(X,Y)&&S.bloc[I(X,Y)];if(b&&b.type==='mur')ORI=lie(X,Y-1)+lie(X,Y+1)>lie(X-1,Y)+lie(X+1,Y)?1:0}const[w,h]=emp(place,ORI);return place==='porte'?[Math.round(x-w/2),Math.round(y-h/2)]:aimante(x,y,w,h)};
 /* L-shaped path: the long side first */
 function traceMur(){const[x,y]=monde(souris.x,souris.y),b=[borne(Math.floor(x),0,N-1),borne(Math.floor(y),0,N-1)],a=trace||b,l=[],dx=Math.sign(b[0]-a[0]),dy=Math.sign(b[1]-a[1]),h=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1]);let[p,q]=a;l.push([p,q]);const X=()=>{while(p!==b[0])l.push([p+=dx,q])},Y=()=>{while(q!==b[1])l.push([p,q+=dy])};if(h){X();Y()}else{Y();X()}return l}
 function poserMurs(suite){const l=traceMur();trace=null;const f=[];for(const[x,y]of l){const b=S.bloc[I(x,y)];if(b&&b.type==='mur'||!posable(x,y))continue;if(!peut(0,B.mur.c)){dire(manqueRes(0,B.mur.c));break}payer(0,B.mur.c);f.push(batir(0,'mur',x,y))}
@@ -51,10 +64,19 @@ function corps(e){const[a,b]=ecranPos(e.vx===undefined?e.x:e.vx,e.vy===undefined
 function sous(mx,my,av,ordre,marge=1.12){let m=null,md=marge;const vise=(e,k)=>{const[a,b,l,h]=corps(e),d=Math.hypot((mx-a)/l,(my-b)/h);if(d<marge&&d*k<md){md=d*k;m=e}},miens=ordre?sel.filter(u=>u.u&&!u.eq):[],soin=miens.length&&miens.every(u=>u.type==='moine');
  for(const e of S.ents)if(e.u&&montre(e)&&!(ordre&&!e.eq&&!(soin&&blesse(e))))vise(e,e.eq?1.15:1);if(m)return m;
  if(av){for(const e of S.betes)if(e.vif&&S.vu[I(e.x|0,e.y|0)]===2)vise(e,1);if(m)return m}
- for(const dy of[0,10,24]){const[x,y]=monde(mx,my+dy*cam.z);if(!dans(x|0,y|0)||x<0||y<0)continue;const b=S.bloc[I(x|0,y|0)];if(b&&(b.gis?S.vu[I(b.x,b.y)]:montre(b)))return b}return null}
+ const f=surImage(mx,my);if(f)return f;const[x,y]=monde(mx,my);if(x>=0&&y>=0&&dans(x|0,y|0)){const b=S.bloc[I(x|0,y|0)];if(b&&vuB(b))return b}
+ for(const r of[4,8])for(let k=0;k<8;k++){const b=surImage(mx+Math.cos(k*.785)*r,my+Math.sin(k*.785)*r);if(b&&b.gis)return b}return null}
+const vuB=b=>b.gis?S.vu[I(b.x,b.y)]&&(b.q>0||b.champ):montre(b);
+/* picture of a tree, a mine, a bush or a building: [sprite, x, y, scale x, scale y] exactly as it is drawn */
+function imageDe(n){if(n.gis){if(n.q<=0||n.champ||n.vis==='viande')return null;if(n.vis==='bois'){const[s,a,b,e]=arbre(n);return[s,a,b,e,e]}const[a,b]=iso(n.x+.5,n.y+.5),q=n.q/n.max;if(n.vis==='pierre'||n.vis==='cuivre')return[cleG(n),a,b,.72+.28*q,.72+.28*q];if(n.vis==='baie')return[SPR.baie_0,a,b,1+.3*q,1+.3*q];return[SPR[n.vis+'_'+borne(Math.ceil(q*4)-1,0,3)],a,b,1,1]}
+ if(n.type==='champ'||n.prog<.7)return null;return[sprB(n),...iso(...centre(n)),1,n.type==='mur'||n.type==='porte'?HMUR:1]}
+/* frontmost resource or building whose drawn pixels are under the mouse */
+function surImage(mx,my){const a=(mx-W/2)/cam.z+cam.x,b=(my-(H-HB)/2)/cam.z+cam.y,[X,Y]=monde(mx,my).map(Math.floor),vu=new Set();let m=null,mp=-1;
+ for(let k=-2;k<13;k++)for(let d=-3;d<4;d++){const x=X+k+Math.ceil(d/2),y=Y+k-Math.floor(d/2);if(!dans(x,y))continue;const n=S.bloc[I(x,y)];if(!n||vu.has(n))continue;vu.add(n);if(!vuB(n))continue;const c=centre(n),p=c[0]+c[1];if(p<=mp)continue;const q=imageDe(n);if(!q||!q[0]||!q[0].ma)continue;
+  const[s,u,v,e,f]=q,i=Math.floor((a-u)/e-s.x),j=Math.floor((b-v)/f-s.y);if(i>=0&&j>=0&&i<s.mw&&j<s.mh&&s.ma[i+j*s.mw]>70){m=n;mp=p}}return m}
 /* left click: clicking again on the same spot moves on to the next unit of the pile; a near miss on bare ground still catches the unit */
 let CLIC={x:-99,y:-99,t:0,e:null};
-function sousClic(mx,my){const t=performance.now(),c=sous(mx,my,1);if(!c||c.gis&&c.type==='bois'){const u=sous(mx,my,1,0,1.45);if(u&&(u.u||u.bete&&!u.gis)){CLIC={x:mx,y:my,t,e:u};return u}}
+function sousClic(mx,my){const t=performance.now(),c=sous(mx,my,1);if(!c){const u=sous(mx,my,1,0,1.45);if(u&&(u.u||u.bete&&!u.gis)){CLIC={x:mx,y:my,t,e:u};return u}}
  const meme=Math.hypot(mx-CLIC.x,my-CLIC.y)<5&&t-CLIC.t>380&&t-CLIC.t<4000;let r=c;
  if(c&&c.u&&meme&&CLIC.e&&CLIC.e.vif&&sel.length===1&&sel[0]===CLIC.e){const l=S.ents.filter(e=>{if(!e.u||!e.vif||!montre(e))return false;const[a,b,w,h]=corps(e);return Math.hypot((mx-a)/w,(my-b)/h)<1.12}).sort((a,b)=>a.id-b.id);if(l.length>1)r=l[(l.indexOf(CLIC.e)+1)%l.length]}
  CLIC={x:mx,y:my,t,e:r};return r}
@@ -62,7 +84,7 @@ function sousClic(mx,my){const t=performance.now(),c=sous(mx,my,1);if(!c||c.gis&
 const rapporte=(u,c)=>u.type==='batisseur'&&u.porte&&u.porte.q>0&&c&&c.b&&!c.eq&&c.prog>=1&&c.pv>=c.max&&prend(c,u.porte.type);
 const peutAbriter=c=>sel.some(u=>u.u&&!u.eq&&abrite(c,u));
 /* file = Shift held: the order is added to the queue */
-function donner(u,o,file){if(file&&!['rien','recolte','tenir','patrouille'].includes(u.ordre.k))(u.qf=u.qf||[]).push(o);else{u.qf=null;ordre(u,o)}}
+function donner(u,o,file){if(file&&!['rien','recolte','tenir','patrouille','explore'].includes(u.ordre.k))(u.qf=u.qf||[]).push(o);else{u.qf=null;ordre(u,o)}}
 function ordonner(x,y,c,mode,file){const us=sel.filter(u=>u.u&&!u.eq),rouge=mode==='assaut'||c&&c.eq===1;
  if(!us.length){for(const b of sel)if(b.b&&!b.eq&&B[b.type].forme){b.ral={x,y,gis:c&&c.gis?c:null};son(300,.08,.04)}return}
  if(us.every(u=>u.type==='moine')){const r=reliqPres(x,y),d=c&&c.b&&!c.eq&&(c.type==='univ'||c.type==='eglise')&&us.filter(u=>u.rel);if(r||blesse(c)||d&&d.length){EQP=0;sonOrdre(us,'aller');S.ping={x,y,t:S.t,c:'#8ff0a8'};if(r){const u=us.slice().sort((a,b)=>Math.hypot(a.x-r.x,a.y-r.y)-Math.hypot(b.x-r.x,b.y-r.y)).find(u=>!u.rel);if(u)donner(u,{k:'relique',r},file)}else if(d&&d.length)d.forEach(u=>donner(u,{k:'relique',r:u.rel},file));else us.forEach(u=>u!==c&&donner(u,{k:'soigner',c},file));return}}
@@ -102,8 +124,8 @@ cv.onmousedown=e=>{if(!S||S.fin)return;
  const x=e.clientX,y=e.clientY;souris.x=x;souris.y=y;
  if(e.button===1){e.preventDefault();pan={x,y,x0:x,y0:y};camV=[0,0];return}
  let[mx,my]=monde(x,y);const dd=mx>=0&&my>=0&&mx<N&&my<N;
- if(e.button===2){if(glisse){glisse=null;return}if(!dd&&!place&&!modeA){mx=borne(mx,.5,N-.5);my=borne(my,.5,N-.5)}if(trace){trace=null;return}if(place||modeA){place=null;modeA=false;return}{const c=!dd?null:sous(x,y,sel.some(u=>u.u&&!u.eq),1);if(e.altKey&&peutAbriter(c)){modeA='garnir';cibler(mx,my,c,e.shiftKey);modeA=false}else ordonner(mx,my,c,null,e.shiftKey)}return}
+ if(e.button===2){if(glisse){glisse=null;return}if(!dd&&!place&&!modeA){mx=borne(mx,.5,N-.5);my=borne(my,.5,N-.5)}if(trace){trace=null;return}enSerie=false;if(place||modeA){place=null;modeA=false;return}{const c=!dd?null:sous(x,y,sel.some(u=>u.u&&!u.eq),1);if(e.altKey&&peutAbriter(c)){modeA='garnir';cibler(mx,my,c,e.shiftKey);modeA=false}else ordonner(mx,my,c,null,e.shiftKey)}return}
  if(place==='mur'){trace=null;trace=traceMur()[0];return}
- if(place){const[a,b]=casePlace();if(!posable(a,b))return jouer('erreur'),dire('Invalid location');const t=place;if(!peut(0,B[t].c)){place=null;return dire(manqueRes(0,B[t].c))}payer(0,B[t].c);if(t==='porte')for(let i=0;i<4;i++){const m=S.bloc[ORI?I(a,b+i):I(a+i,b)];if(m&&m.type==='mur'){m.vif=false;S.r[0].pier+=5}}const n=batir(0,t,a,b,false,ORI);sel.filter(u=>u.type==='batisseur').forEach(u=>donner(u,{k:'batir',c:n},enSerie));enSerie=e.shiftKey;jouer('marteau');if(!e.shiftKey){place=null;menu=''}return}
+ if(place){const[a,b]=casePlace();if(!posable(a,b))return jouer('erreur'),dire('Invalid location');const t=place;if(!peut(0,B[t].c)){place=null;enSerie=false;return dire(manqueRes(0,B[t].c))}payer(0,B[t].c);if(t==='porte')for(let i=0;i<4;i++){const m=S.bloc[ORI?I(a,b+i):I(a+i,b)];if(m&&m.type==='mur'){m.vif=false;S.r[0].pier+=5}}const n=batir(0,t,a,b,false,ORI);sel.filter(u=>u.type==='batisseur').forEach(u=>donner(u,{k:'batir',c:n},enSerie||e.shiftKey));enSerie=e.shiftKey||e.ctrlKey;jouer('marteau');if(!enSerie){place=null;menu=''}return}
  if(modeA){if(dd)cibler(mx,my,sous(x,y,modeA==='suivre',modeA!=='suivre'&&modeA!=='soigner'),e.shiftKey);return}
  glisse={x,y}};

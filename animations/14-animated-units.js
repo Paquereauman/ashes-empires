@@ -45,7 +45,7 @@ const gl3=()=>PRET&&GLR&&!GLR.perdu;
 const AT=toile(2048,2048),ac2=AT.getContext('2d');let VDT=0,MORTS=[];
 /* visual state: interpolated position, almost instant rotation */
 function visuel(u){const k=borne(acc*30,0,1);u.vx=u.lx===undefined?u.x:u.lx+(u.x-u.lx)*k;u.vy=u.ly===undefined?u.y:u.ly+(u.y-u.ly)*k;if(u.mort)return;
- const c=u.dir===undefined?.785:u.dir;if(u.vd===undefined){u.vd=c;u.va=u.id*7.3;u.vi=u.id*11.7}const d=mod(c-u.vd+Math.PI,6.28319)-Math.PI;u.vd+=d*(1-Math.exp(-(U[u.type].engin?9:26)*VDT));
+ const c=u.dir===undefined||(u.type==='moine'&&!u.bouge&&!(u.frappe>0)&&u.ordre&&u.ordre.k==='rien')?.785:u.dir; /* a resting monk faces the player */if(u.vd===undefined){u.vd=c;u.va=u.id*7.3;u.vi=u.id*11.7}const d=mod(c-u.vd+Math.PI,6.28319)-Math.PI;u.vd+=d*(1-Math.exp(-(U[u.type].engin?9:26)*VDT));
  if(U[u.type].engin){const m=modU(u.type,u.eq),q=(u.qx===undefined?0:Math.hypot(u.vx-u.qx,u.vy-u.qy))*45.25/(m.E*KU);u.qx=u.vx;u.qy=u.vy;if(q<30){u.ro=((u.ro||0)+q)%1e4;u.va+=q*3.82}}else u.va+=VDT*(U[u.type].rv||(U[u.type].monte?50:46));u.vi+=VDT*10}
 const PORTE={bois:'b',cuivre:'o',pierre:'o'},TRAV={bois:'w',cuivre:'r',pierre:'r',baie:'f',viande:'v'};
 /* -> [clip, frame, loop] */

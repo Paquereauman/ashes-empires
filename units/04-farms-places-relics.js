@@ -25,6 +25,15 @@ function majLieux(dt){if((S.tl+=dt)<.5)return;const p=S.tl;S.tl=0;
 function majRelique(u,o,dt){const r=o.r;if(u.rel){if(!o.d||!o.d.vif){let m=null,md=1e9;for(const e of S.ents)if(e.b&&e.vif&&e.eq===u.eq&&e.prog>=1&&(e.type==='univ'||e.type==='eglise')){const q=dist(u.x,u.y,rect(e));if(q<md){md=q;m=e}}if(!m){if(!u.eq)dire('You need a university or a church to keep the relic');return ordre(u,{k:'rien'})}o.d=m;u.ch=null}
   const a=approche(u,rect(o.d),.8,dt);if(a===true){u.rel.dans=o.d;u.rel.por=null;u.rel=null;if(!u.eq){dire('Relic deposited: it yields gold');jouer('reliq',u)}ordre(u,{k:'rien'})}else if(a)ordre(u,{k:'rien'});return}
  if(r.por||r.dans)return ordre(u,{k:'rien'});const a=approche(u,{x0:r.x-.01,y0:r.y,x1:r.x,y1:r.y},.8,dt);if(a===true){u.rel=r;r.por=u;u.ch=null;eclats(u.x,u.y,'#ffe27a',14);jouer('reliq',u);dire(u.eq?'An enemy monk is carrying off a relic!':'Relic picked up')}else if(a)ordre(u,{k:'rien'})}
+/* auto-scout: heads for the nearest unknown land, circling outward from the Hearth and staying clear of danger */
+function explorer(u,o,dt){o.t=(o.t||0)-dt;const non=o.non||(o.non=new Set());
+ if(o.t<=0){o.t=.8;o.peur=[];for(const e of S.ents)if(e.vif&&e.eq===1&&montre(e)&&(e.u?U[e.type].arme:e.prog>=1&&(e.type==='tour'||e.type==='chateau'||e.type==='foyer')))o.peur.push(centre(e));for(const e of S.betes)if(e.vif&&e.type==='ours'&&S.vu[I(e.x|0,e.y|0)]===2)o.peur.push([e.x,e.y]);
+  if(o.peur.some(p=>Math.hypot(p[0]-u.x,p[1]-u.y)<7)&&!(o.fuite>S.t)){o.fuite=S.t+3;o.x=undefined}}
+ if(o.x===undefined||S.vu[I(o.x|0,o.y|0)]){const f=S.ents.find(e=>e.type==='foyer'&&e.eq===u.eq),[X,Y]=f?centre(f):[u.x,u.y],D=u.dir||0;let m=null,ms=1e9;
+  for(let y=1;y<N;y+=2)for(let x=1;x<N;x+=2){const i=I(x,y);if(S.vu[i]||non.has(i)||!passable(x,y)||!relie(u.x,u.y,x,y))continue;const dx=x+.5-u.x,dy=y+.5-u.y,d=Math.hypot(dx,dy)||1;let s=d+.35*Math.hypot(x-X,y-Y)-5*(dx*Math.cos(D)+dy*Math.sin(D))/d;
+   for(const p of o.peur||[]){if(Math.hypot(p[0]-x,p[1]-y)<10)s+=60;const e=Math.hypot(p[0]-u.x,p[1]-u.y);if(e<9&&(dx*(p[0]-u.x)+dy*(p[1]-u.y))/(d*(e||1))>.3)s+=40}if(s<ms){ms=s;m=[x+.5,y+.5]}}
+  if(!m){if(!u.eq)dire('Scouting done: no more land to discover');u.qf=u.qf||null;return ordre(u,{k:'rien'})}[o.x,o.y]=m;u.ch=null;u.echec=0}
+ const a=approche(u,{x0:o.x-.01,y0:o.y,x1:o.x,y1:o.y},.5,dt);if(a){non.add(I(o.x|0,o.y|0));o.x=undefined;u.ch=null}}
 /* follow an ally, or push a wild beast toward the Hearth by standing behind it */
 function suivre(u,o,dt){const c=o.c;if(!c.vif)return ordre(u,{k:'rien'});const f=S.ents.find(e=>e.type==='foyer'&&e.eq===u.eq),d=Math.hypot(u.x-c.x,u.y-c.y);
  if(!c.bete||!f||c.type==='mouton'||c.type==='ours'||c.type==='sanglier'){const R=c.bete?2.4:1.3;if(d>R+.2)approche(u,rect(c),R,dt);else u.ch=null;return}

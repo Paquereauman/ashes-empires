@@ -26,7 +26,9 @@ const DECB={moulin:[['foin_0',.05,1,.8],['etal_0',1,.3,.9]],foyer:[['char_1',.98
 const dessDecB=([d,x,y])=>{const s=SPR[d[0]],[a,b]=iso(x,y);ombre(s,a,b,d[3]);pose_(s,s.im,a,b,d[3])};
 const dessDeco=d=>{const s=SPR[d.k],[a,b]=iso(d.x,d.y);ombre(s,a,b,d.e);pose_(s,s.im,a,b,d.e)};
 /* a rock bar is drawn in three slices, to pass in front of or behind it */
-function dessFal([f,n]){const s=SPR[f.k],[X,Y]=iso(f.x+(f.v?.5:1.5),f.y+(f.v?1.5:.5)),m=f.v?2-n:n,im=mip(s.im,s.w*EFAL),w=im.width/3,l=s.w*EFAL/3;g.drawImage(im,m*w,0,w,im.height,X+s.x*EFAL+m*l,Y+s.y*EFAL,l+(m<2?.6:0),s.h*EFAL)}
+/* the ridge stone is almost white: tint it once towards the colours of the ground */
+function roche(s){if(s.te)return s.te;const w=s.im.width,h=s.im.height,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(s.im,0,0);x.globalCompositeOperation='multiply';const G=x.createLinearGradient(0,0,0,h);G.addColorStop(0,'#d0c6b0');G.addColorStop(1,'#988f76');x.fillStyle=G;x.fillRect(0,0,w,h);x.globalCompositeOperation='destination-in';x.drawImage(s.im,0,0);return s.te=c}
+function dessFal([f,n]){const s=SPR[f.k],[X,Y]=iso(f.x+(f.v?.5:1.5),f.y+(f.v?1.5:.5)),m=f.v?2-n:n,im=mip(roche(s),s.w*EFAL),w=im.width/3,l=s.w*EFAL/3;g.drawImage(im,m*w,0,w,im.height,X+s.x*EFAL+m*l,Y+s.y*EFAL,l+(m<2?.6:0),s.h*EFAL)}
 const EFAL=1.38;
 function nouvelle(diff,test){MORTS=[];
  for(let essai=0;essai<30;essai++){
@@ -67,7 +69,7 @@ function nouvelle(diff,test){MORTS=[];
  decorer();if(test)garnir();
  sel=[];place=null;modeA=false;pause=false;menu='';GRP={};VIT=1;aide=false;sig='';
  peindreTerrain();selRes=null;poserLieux();if(MAP)for(let y=75;y<=115;y++)for(let x=4;x<=44;x++)S.vu[I(x,y)]=1;vision();const f0=S.ents[0],p=iso(f0.x+2,f0.y+2);cam={x:p[0],y:p[1]+40,z:1};trace=null;
- $('ecran').style.display='none';fermeChoix();if(test)setTimeout(()=>{for(const a of[1,2,3])choixAge(0,a)},400);dire(test?'Test mode: everything is ready. Select your troops and try them.':MAP?'Your walls protect you. Gather, arm yourself, and lower your drawbridges when you are ready.':'Your Tessari are awakening. Gather, build, and watch the river.');
+ $('ecran').style.display='none';fermeChoix();if(test)setTimeout(()=>{for(const a of[1,2,3])choixAge(0,a)},400);dire(test?'Test mode: everything is ready. Select your troops and try them.':MAP?'Your walls protect you. Gather, arm yourself, and lower your drawbridges when you are ready.':'Your Franks are awakening. Gather, build, and watch the river.');
 }
 function ent(o){o.id=S.id++;o.vif=true;S.ents.push(o);return o}
 const SEXE=[0,0];function unite(eq,type,x,y){const m=pvMax(eq,type);return ent({u:1,h:type==='batisseur'?SEXE[eq]++&1:0,eq,type,x,y,pv:m,max:m,ordre:{k:'rien'},ch:null,cad:0,scan:rnd(),anim:rnd()*9,sens:1,porte:null,rep:0,frappe:0})}
