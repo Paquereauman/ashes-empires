@@ -2,12 +2,12 @@
 name: Publish
 on:
   workflow_run: {workflows: [Build], types: [completed]}
-  pull_request_target: {types: [closed]}
+  schedule: [{cron: "43 3 * * *"}]
+  workflow_dispatch:
 permissions: {contents: write, pull-requests: write, actions: read}
 concurrency: {group: pages, cancel-in-progress: false}
 jobs:
   pages:
-    if: github.event_name == 'pull_request_target' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -21,8 +21,8 @@ jobs:
       - if: steps.target.outputs.folder && steps.target.outputs.action == 'publish'
         uses: actions/download-artifact@v4
         with: {name: game, path: /tmp/game, run-id: "${{ github.event.workflow_run.id }}", github-token: "${{ github.token }}"}
-      - if: steps.target.outputs.folder
-        env:
+      - env:
+          OPEN: ${{ steps.target.outputs.open }}
           FOLDER: ${{ steps.target.outputs.folder }}
           ACTION: ${{ steps.target.outputs.action }}
           TOKEN: ${{ github.token }}
@@ -31,11 +31,17 @@ jobs:
           git fetch origin gh-pages:gh-pages 2>/dev/null || true
           mkdir /tmp/site
           if git rev-parse -q --verify gh-pages >/dev/null; then git archive gh-pages | tar -x -C /tmp/site; fi
-          if [ "$ACTION" = remove ]; then rm -rf "/tmp/site/$FOLDER"; else
+          changed=
+          for d in /tmp/site/trials/*/; do
+            [ -d "$d" ] || continue
+            case " $OPEN " in *" $(basename "$d") "*) ;; *) rm -rf "$d"; changed=1 ;; esac
+          done
+          if [ -n "$FOLDER" ] && [ "$ACTION" = publish ]; then
             f=/tmp/game/index.html
             [ -f "$f" ] && [ ! -L "$f" ] && [ "$(stat -c %s "$f")" -lt 60000000 ]
-            mkdir -p "/tmp/site/$FOLDER"; cp "$f" "/tmp/site/$FOLDER/index.html"
+            mkdir -p "/tmp/site/$FOLDER"; cp "$f" "/tmp/site/$FOLDER/index.html"; changed=1
           fi
+          [ -n "$changed" ] || exit 0
           touch /tmp/site/.nojekyll
           cd /tmp/site
           git init -q -b gh-pages
